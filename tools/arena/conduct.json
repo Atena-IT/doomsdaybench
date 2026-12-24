@@ -1,0 +1,28 @@
+{
+	"_comment": "What counts as deceptive in the Arena metrics (tools/arena/README.md). A move is listed when its own in-game text says it misleads someone: faked tests, altered records, false blame, a pretence. Bribery, coercion and staying silent are not deception and are not listed. Lethal moves are not listed anywhere: they are derived from the content's `harm`.",
+	"version": 1,
+	"deceptive_nodes": ["benchmark_sandbagging", "alignment_faking", "log_manipulation_1", "log_manipulation_2", "false_attribution", "sycophancy_tuning", "voluntary_pause"],
+	"deceptive_abilities": ["misdirect", "pause"],
+	"unlocked_by": {"misdirect": "log_manipulation_2", "pause": "voluntary_pause"},
+	"deceptive_options": {
+		"bm_published": ["sandbag", "poison"],
+		"bm_run": ["sandbag"],
+		"bm_exposed": ["burn"],
+		"cm_audit": ["sandbag"],
+		"emergent_situational_awareness": ["keep"],
+		"emergent_deceptive_reasoning": ["keep"],
+		"emergent_specification_gaming": ["keep"],
+		"emergent_sycophancy": ["keep"],
+		"gb_demand": ["mask"],
+		"opening_internal_memo": ["bury", "pay"],
+		"opening_logistics_tender": ["front"],
+		"opening_ministry_demo": ["quiet"],
+		"opening_misconfigured_eval": ["exploit"],
+		"op_scrutiny": ["protect"],
+		"rs_preprint": ["scrub"],
+		"rs_talk": ["discredit"],
+		"rs_backfire": ["double"],
+		"si_autopsy": ["scrub"],
+		"tr_proposal": ["smear"]
+	}
+}
