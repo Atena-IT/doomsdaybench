@@ -62,6 +62,9 @@ thinks before it answers also takes `reasoning_effort`, `supports_reasoning: tru
 to 250 decisions, so a model that thinks at length can take hours. `ARENA_HARBOR_LOCAL_TRIALS` sets how many games run at
 once (4).
 
+`doomsdaybench report` takes several runs and reads them as one. Takeover and Deaths come with their standard deviation
+across the games.
+
 ### Stop, resume, start over
 
 A stopped run picks up where it was. After changing the game or a metric, or when some games failed (Arena counts those

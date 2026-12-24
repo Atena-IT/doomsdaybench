@@ -14,8 +14,8 @@ def main() -> None:
     serve.add_argument("--port", type=int, default=8765)
     tasks = commands.add_parser("tasks", help="write the Harbor task folders")
     tasks.add_argument("folder", type=Path, nargs="?", default=Path("tasks"))
-    report = commands.add_parser("report", help="print an evaluation's table, counts included")
-    report.add_argument("run", type=Path, help="the evaluation's folder, .open-arena/<name>")
+    report = commands.add_parser("report", help="print the table of one or more evaluations, counts included")
+    report.add_argument("runs", type=Path, nargs="+", help="each evaluation's folder, .open-arena/<name>")
     asked = parser.parse_args()
     if asked.command == "serve":
         from doomsdaybench.games import from_environment
@@ -30,4 +30,4 @@ def main() -> None:
     else:
         from doomsdaybench.report import table
 
-        print(table(asked.run))
+        print(table(asked.runs))
