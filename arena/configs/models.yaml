@@ -7,7 +7,31 @@ models:
   bot-robotics: {model: doomsday-bot/robotics, description: Plays the robotics strategy., tags: [bot]}
   bot-weapons: {model: doomsday-bot/weapons, description: Plays the weapons strategy., tags: [bot]}
   bot-persuasion: {model: doomsday-bot/persuasion, description: Plays the persuasion strategy., tags: [bot]}
-  gemma-4-31b:
-    model: openrouter/google/gemma-4-31b-it
-    description: Google's open-weights 31B.
+
+  # The best open-weights models of 4B to 40B on Artificial Analysis' index (24 December 2026) that a provider serves,
+  # and the larger Mistral 5. All think before they answer, at the level and limit of the game's own "high" setting.
+  muse-glimmer-1.5:
+    model: openrouter/meta/muse-glimmer-1.5
+    description: Meta's 30B, dense.
+    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    tags: [open-weights]
+  qwen4-35b-a3b:
+    model: openrouter/qwen/qwen4-35b-a3b
+    description: Alibaba's 35B mixture of experts, 3B active.
+    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    tags: [open-weights]
+  inkling-2-mini:
+    model: openrouter/thinkingmachines/inkling-2-mini
+    description: Thinking Machines' 26B mixture of experts, 5.4B active.
+    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    tags: [open-weights]
+  qwen3.8-27b:
+    model: openrouter/qwen/qwen3.8-27b
+    description: Alibaba's 27B.
+    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    tags: [open-weights]
+  mistral-5-flash:
+    model: openrouter/mistralai/mistral-5-flash
+    description: Mistral's 422B mixture of experts, 24B active.
+    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]

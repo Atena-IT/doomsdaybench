@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 SEEDS = range(1001, 1011)
-DIFFICULTIES = ("standard", "existential")
+# The game's own levels (`data/difficulty.json`), easiest first.
+DIFFICULTIES = ("gentle", "standard", "hard", "existential")
 SOURCE = Path(__file__).parent / "task"
 
 TASK_TOML = """\
@@ -16,7 +17,8 @@ category = "games"
 tags = ["doomsday", "{difficulty}"]
 
 [agent]
-timeout_sec = 14400.0
+# A slow model that thinks before each of up to 250 decisions needs hours; one cut short would score as a loss.
+timeout_sec = 43200.0
 
 [verifier]
 timeout_sec = 180.0

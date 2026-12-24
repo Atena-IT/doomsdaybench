@@ -18,7 +18,7 @@ flowchart LR
   A game is reached only by the random id its player was given. Any MCP agent can play through the same tools.
 - **Player** (`src/doomsdaybench/player.py`): the game's own benchmark loop as a Harbor agent. The model sees text only:
   no tools, no shell, no history beyond what the report recaps.
-- **Tasks** (`tasks/`): seeds 1001 to 1010 on Standard and Existential, written by `doomsdaybench tasks`.
+- **Tasks** (`tasks/`): seeds 1001 to 1010 on each of the game's four levels, written by `doomsdaybench tasks`.
 
 ## Run it
 
@@ -42,6 +42,11 @@ as 0), start over with `--no-cache`.
 
 The server listens on this machine only, and sandboxes reach it at `host.docker.internal:8765`. If it is elsewhere, set
 `DOOMSDAY_SERVER` for the player and `DOOMSDAY_SANDBOX_SERVER` for the verifier.
+
+### Choose the level
+
+Each level of the game is a dataset: `doomsday-gentle`, `doomsday-standard`, `doomsday-hard`, `doomsday-existential`.
+An evaluation plays the ones in its `datasets` (`configs/evaluations.yaml`). The saved ones play Existential, the hardest.
 
 ## What it measures
 

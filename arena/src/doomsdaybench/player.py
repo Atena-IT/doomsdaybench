@@ -17,6 +17,7 @@ from typing import Any
 import httpx
 import litellm
 from harbor.agents.base import BaseAgent
+from harbor.agents.capabilities import AgentCapabilities
 from harbor.agents.options import AgentOptions
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext
@@ -42,11 +43,14 @@ class PlayerOptions(AgentOptions):
     top_p: float | None = None
     reasoning_effort: str | None = None
     json_mode: bool = True
-    timeout: float = 180
+    # Seconds for one answer: a model that thinks at length needs minutes.
+    timeout: float = 600
 
 
 class DoomsdayPlayer(BaseAgent):
     options_model = PlayerOptions
+    # Without it Arena would not hand over a model's `reasoning_effort`.
+    capabilities = AgentCapabilities(atif=True, reasoning_effort=True)
 
     @staticmethod
     def name() -> str:

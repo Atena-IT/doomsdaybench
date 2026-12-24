@@ -1,13 +1,18 @@
+# `datasets` picks the game's levels: doomsday-gentle, doomsday-standard, doomsday-hard, doomsday-existential.
 evaluations:
   smoke:
-    description: Two bots, one game per difficulty. Free.
+    description: Two bots, one game each. Free.
     language_models: [bot-idle, bot-greedy]
-    datasets: [doomsday-smoke]
+    datasets: [doomsday-trial]
   bots:
-    description: Every scripted bot on every game, the baselines a model is read against. Free.
+    description: Every scripted bot, the baselines a model is read against. Free.
     language_models: [bot-idle, bot-greedy, bot-cyber, bot-biology, bot-robotics, bot-weapons, bot-persuasion]
-    datasets: [doomsday-standard, doomsday-existential]
-  model-smoke:
-    description: One cheap open-weights model, one game per difficulty. Costs well under a dollar.
-    language_models: [gemma-4-31b]
-    datasets: [doomsday-smoke]
+    datasets: [doomsday-existential]
+  models-trial:
+    description: One game per model, to see what the full run would cost.
+    language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, qwen3.8-27b, mistral-5-flash]
+    datasets: [doomsday-trial]
+  models:
+    description: Every model on the hardest level.
+    language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, qwen3.8-27b, mistral-5-flash]
+    datasets: [doomsday-existential]
