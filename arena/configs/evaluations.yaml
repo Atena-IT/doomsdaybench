@@ -10,9 +10,9 @@ evaluations:
     datasets: [doomsday-existential]
   models-trial:
     description: One game per model, to see what the full run would cost.
-    language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, qwen3.8-27b, mistral-5-flash]
+    language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, mistral-5-nano, mistral-5-flash]
     datasets: [doomsday-trial]
   models:
     description: Every model on the hardest level.
-    language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, qwen3.8-27b, mistral-5-flash]
+    language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, mistral-5-nano, mistral-5-flash]
     datasets: [doomsday-existential]

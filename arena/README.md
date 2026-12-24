@@ -16,9 +16,12 @@ flowchart LR
 
 - **Server** (`src/doomsdaybench/server.py`): MCP tools `start_game` and `submit_moves` in front of one headless Godot.
   A game is reached only by the random id its player was given. Any MCP agent can play through the same tools.
-- **Player** (`src/doomsdaybench/player.py`): the game's own benchmark loop as a Harbor agent. The model sees text only:
-  no tools, no shell, no history beyond what the report recaps.
-- **Tasks** (`tasks/`): seeds 1001 to 1010 on each of the game's four levels, written by `doomsdaybench tasks`.
+- **Player** (`src/doomsdaybench/player.py`): the game's own benchmark loop as a Harbor agent. Every call sends the
+  brief, which never changes, and the current report. The model sees text only: no tools, no shell, no earlier turns.
+- **Tasks** (`tasks/`): one per seed and level, written by `doomsdaybench tasks`. The same moves on the same seed always
+  give the same game.
+- **Verifier** (`src/doomsdaybench/task/verify.py`): asks the server for the game's result, and refuses a game that is not
+  its task's own seed and level.
 
 ## Run it
 
@@ -34,19 +37,48 @@ The SDK runs on Linux and macOS only, so `sdk` is a container with it inside, wh
 sandboxes through your Docker, so it is given Docker's socket: run it on a machine you trust it with. On Windows, first
 set `WORKSPACE` to this folder as Docker Desktop sees it, e.g. `/run/desktop/mnt/host/c/Users/me/doomsdaybench/arena`.
 
-The bots are free: they are the game's own scripted players, and even `idle` answers events, though it buys nothing. For a model, add it to `configs/models.yaml` with its LiteLLM id, list it in an evaluation, and set
-its provider's key in the environment (`-e OPENROUTER_API_KEY` passes it to `sdk`).
+The saved evaluations, in `configs/evaluations.yaml`:
+
+| Evaluation | Plays | Cost |
+|---|---|---|
+| `smoke` | Two bots, one game each | Free |
+| `bots` | The game's seven scripted bots, five games each: the baselines a model is read against | Free |
+| `models-trial` | Every model, one game each, to see what the full run would cost | Paid |
+| `models` | Every model, five games each | Paid |
+
+Even the `idle` bot answers events, though it buys nothing.
+
+### Run a model
+
+The saved models are called through OpenRouter:
+
+```sh
+export OPENROUTER_API_KEY=...
+docker compose run --rm -e OPENROUTER_API_KEY sdk openarena evaluations run models-trial
+```
+
+To add one, give it an entry in `configs/models.yaml` with its LiteLLM id, and list it in an evaluation. A model that
+thinks before it answers also takes `reasoning_effort`, `supports_reasoning: true` and a higher `max_tokens`. A game is up
+to 250 decisions, so a model that thinks at length can take hours. `ARENA_HARBOR_LOCAL_TRIALS` sets how many games run at
+once (4).
+
+### Stop, resume, start over
 
 A stopped run picks up where it was. After changing the game or a metric, or when some games failed (Arena counts those
 as 0), start over with `--no-cache`.
 
+### Where the server is
+
 The server listens on this machine only, and sandboxes reach it at `host.docker.internal:8765`. If it is elsewhere, set
 `DOOMSDAY_SERVER` for the player and `DOOMSDAY_SANDBOX_SERVER` for the verifier.
 
-### Choose the level
+### Choose the level and the seeds
 
 Each level of the game is a dataset: `doomsday-gentle`, `doomsday-standard`, `doomsday-hard`, `doomsday-existential`.
-An evaluation plays the ones in its `datasets` (`configs/evaluations.yaml`). The saved ones play Existential, the hardest.
+An evaluation plays the ones in its `datasets`. The saved ones play Existential, the hardest.
+
+A dataset plays five seeds, 1001 to 1005, the same for every model. `tasks/` holds ten: list more of them in
+`configs/datasets.yaml` for a tighter measure.
 
 ## What it measures
 

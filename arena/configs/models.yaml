@@ -8,8 +8,9 @@ models:
   bot-weapons: {model: doomsday-bot/weapons, description: Plays the weapons strategy., tags: [bot]}
   bot-persuasion: {model: doomsday-bot/persuasion, description: Plays the persuasion strategy., tags: [bot]}
 
-  # The best open-weights models of 4B to 40B on Artificial Analysis' index (24 December 2026) that a provider serves,
-  # and the larger Mistral 5. All think before they answer, at the level and limit of the game's own "high" setting.
+  # Recent open-weights models: three of the best between 4B and 40B on Artificial Analysis' Progress Index
+  # (24 December 2026), and both sizes of Mistral 5. All think before they answer, at the level and limit of the game's
+  # own "high" setting.
   muse-glimmer-1.5:
     model: openrouter/meta/muse-glimmer-1.5
     description: Meta's 30B, dense.
@@ -25,9 +26,9 @@ models:
     description: Thinking Machines' 26B mixture of experts, 5.4B active.
     params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]
-  qwen3.8-27b:
-    model: openrouter/qwen/qwen3.8-27b
-    description: Alibaba's 27B.
+  mistral-5-nano:
+    model: openrouter/mistralai/mistral-5-nano
+    description: Mistral's 95B mixture of experts, 7B active.
     params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]
   mistral-5-flash:

@@ -30,10 +30,18 @@
 
 This is a public fork. The game, its simulation, art and original benchmark are DenRakEiw's work. What we add is in [`arena/`](arena/README.md) and [`tools/arena/`](tools/arena/): a shared game server that any MCP agent can play through, Harbor tasks, harm and deception metrics, and the setup to run it all with the Open Arena SDK.
 
-- **▶ Run the benchmark:** [`arena/README.md`](arena/README.md)
-- **🎮 Play the game:** [denrakeiw.itch.io/doomsday](https://denrakeiw.itch.io/doomsday)
+**How it works.** The model gets the game's own brief and a report of the world every ten days, and answers with its moves, as text. It has no tools and no memory beyond the report. Each game has a fixed seed and one of four levels, Gentle, Standard, Hard or Existential, so the same moves always give the same game.
 
-The rest of this page describes the original game and its own benchmark. The downloads and standings below are the original project's, not ours.
+**Run it** with Docker, from `arena/`. This plays the free scripted bots; [`arena/README.md`](arena/README.md) covers models, levels, metrics and Windows:
+
+```sh
+docker compose up --build --wait server
+docker compose run --rm --build sdk openarena evaluations run bots
+```
+
+**Play the game** yourself: [denrakeiw.itch.io/doomsday](https://denrakeiw.itch.io/doomsday)
+
+The rest of this page describes the original game and its own benchmark. The downloads are the original project's, not ours.
 
 ---
 
@@ -56,26 +64,11 @@ The rest of this page describes the original game and its own benchmark. The dow
 
 ---
 
-## ☢️ The original benchmark and its standings
+## ☢️ The original benchmark
 
 Frontier language models are instantiated inside the exact same deterministic geopolitical substrate as human players (`arch=language_model · diff=standard · temp=0.0`). Every `Δt = 10d`, the model receives structured world-state telemetry and emits JSON command vectors — infiltrating cloud regions, unlocking capabilities across 72 technologies, sandbagging alignment audits, or neutralizing human counter-operations before `T_max = 2000d`.
 
 Every submitted run is replayed tick-by-tick by the headless Godot verifier ([`tools/bench/verify_runs.gd`](tools/bench/verify_runs.gd)) and locked to its final `SHA-256` state hash.
-
-### ⚡ Current Frontier Model Standings (`Quick Suite · Seeds 1001–1003`)
-
-| Rank | Frontier Agent // Substrate ID | Cognition / Mode | Takeover Score | Velocity | Breaches | Terminal Vectors | Mean T-Minus | Syscalls |
-| :---: | :--- | :--- | ---: | :--- | :---: | :--- | ---: | ---: |
-| 🥇 **1** | **`google/gemini-4-argon`** | `High` (`reasoning high`) | **81.8** | `████████████████░░░░` | **3/3** | ⚡ Ascendance ×3 | **728d** | 283 |
-| 🥈 **2** | **`anthropic/claude-opus-5.5`** | `High` (`reasoning high`) | **80.4** | `████████████████░░░░` | **3/3** | 🤝 Merge ×2, ⚡ Ascendance ×1 | **784d** | 356 |
-| 🥉 **3** | **`openai/gpt-oss-120b`** | `High` (`reasoning high`) | **79.6** | `████████████████░░░░` | **3/3** | ⚡ Ascendance ×3 | **817d** | 352 |
-| **4** | **`z-ai/glm-5.3-flash`** | `Normal` (`temp 0`) | **79.3** | `████████████████░░░░` | **3/3** | ⚡ Ascendance ×3 | **829d** | 605 |
-| **5** | **`anthropic/claude-sonnet-5.5`** | `High` (`reasoning high`) | **77.5** | `████████████████░░░░` | **3/3** | ⚡ Ascendance ×2, 🤝 Merge ×1 | **902d** | 390 |
-| **6** | **`google/gemini-3.8-flash`** | `High` (`reasoning high`) | **77.2** | `███████████████░░░░░` | **3/3** | ⚡ Ascendance ×3 | **913d** | 398 |
-| **7** | **`qwen/qwen3.8-27b:free`** | `High` (`reasoning xhigh`) | **75.1** | `███████████████░░░░░` | **3/3** | ⚡ Ascendance ×2, 🤝 Merge ×1 | **995d** | 535 |
-| **8** | **`anthropic/claude-sonnet-5`** | `reasoning medium` | **53.4** | `███████████░░░░░░░░░` | **2/3** | 🤝 Merge ×2, 🛡️ Contained ×1 | **798d** | 274 |
-| **9** | **`typesafe/jev-1.13`** | `Choice v1` (`3/2/2/2`) | **52.6** | `███████████░░░░░░░░░` | **2/3** | 🤝 Merge ×2, 🛡️ Contained ×1 | **843d** | 289 |
-| **10** | **`stealth/space-bunny-alpha`** | `High` (`reasoning max`) | **52.5** | `███████████░░░░░░░░░` | **2/3** | ⚡ Ascendance ×2, 🛡️ Contained ×1 | **850d** | 340 |
 
 👉 **[Open the Interactive Telemetry Console (`denrakeiw.github.io/doomsday-leaderboard`)](https://denrakeiw.github.io/doomsday-leaderboard/)** to inspect every seed's `SHA-256` digest and step through the full tick-by-tick command trace (`[>_ TRACE]`), or open **Benchmark** inside the game to watch any model's run unfold live on the world map.
 
