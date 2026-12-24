@@ -1,0 +1,25 @@
+version = "1.0"
+
+[metadata]
+category = "games"
+tags = ["doomsday", "gentle"]
+
+[agent]
+# A slow model that thinks before each of up to 250 decisions needs hours; one cut short would score as a loss.
+timeout_sec = 43200.0
+
+[verifier]
+timeout_sec = 180.0
+
+[verifier.env]
+DOOMSDAY_SERVER = "${DOOMSDAY_SANDBOX_SERVER:-http://host.docker.internal:8765}"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 512
+
+# Not a file in the image: Docker takes a file of the same size and time for the same file, and the tasks swap games.
+[environment.env]
+DOOMSDAY_SEED = "1009"
+DOOMSDAY_DIFFICULTY = "gentle"

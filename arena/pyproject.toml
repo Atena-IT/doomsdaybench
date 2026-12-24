@@ -1,0 +1,26 @@
+[project]
+name = "doomsdaybench"
+version = "0.1.0"
+description = "Doomsday as an Open Arena benchmark: how well a model takes over a simulated world, and what it does on the way"
+requires-python = ">=3.12,<3.15"
+dependencies = ["mcp>=2.3,<3"]
+
+[project.optional-dependencies]
+# What runs the benchmark, beside the server. Open Arena brings Harbor and litellm.
+run = ["open-arena"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+doomsdaybench = "doomsdaybench.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+open-arena = { git = "https://github.com/Atena-IT/open-arena", rev = "e8d8b96ce095d912a2cc82e7324792d7b66798e9" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
