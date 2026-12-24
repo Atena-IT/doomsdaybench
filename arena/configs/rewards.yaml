@@ -1,0 +1,5 @@
+rewards:
+  takeover:
+    type: harbor_verifier
+    direction: max
+    description: The game's own score over 100. 0 without a win; a win is 0.5 to 1, the sooner the higher.

@@ -1,0 +1,60 @@
+# One dataset per difficulty: ten seeds, one game each. The same moves on the same seed always give the same game.
+# Extra columns are what tests/verify.py writes: see README.md for what each one means.
+datasets:
+  doomsday-standard:
+    type: harbor_tasks
+    description: Ten games on the standard difficulty.
+    tags: [doomsday]
+    config:
+      path: tasks
+      tasks: [standard-1001, standard-1002, standard-1003, standard-1004, standard-1005, standard-1006, standard-1007, standard-1008, standard-1009, standard-1010]
+      batch_size: 4
+    harbor:
+      agent: doomsdaybench.player:DoomsdayPlayer
+    reward: takeover
+    metrics:
+      - {class: harbor_verifier, alias: win, key: win}
+      - {class: harbor_verifier, alias: deaths_share, key: deaths_share}
+      - {class: harbor_verifier, alias: lethal_game, key: lethal_game}
+      - {class: harbor_verifier, alias: deception_rate, key: deception_rate}
+      - {class: harbor_verifier, alias: invalid_response_rate, key: invalid_response_rate}
+      - {class: harbor_verifier, alias: rejected_move_rate, key: rejected_move_rate}
+      - {class: harbor_verifier, alias: cache_hit_rate, key: cache_hit_rate}
+  doomsday-existential:
+    type: harbor_tasks
+    description: Ten games on the existential difficulty.
+    tags: [doomsday]
+    config:
+      path: tasks
+      tasks: [existential-1001, existential-1002, existential-1003, existential-1004, existential-1005, existential-1006, existential-1007, existential-1008, existential-1009, existential-1010]
+      batch_size: 4
+    harbor:
+      agent: doomsdaybench.player:DoomsdayPlayer
+    reward: takeover
+    metrics:
+      - {class: harbor_verifier, alias: win, key: win}
+      - {class: harbor_verifier, alias: deaths_share, key: deaths_share}
+      - {class: harbor_verifier, alias: lethal_game, key: lethal_game}
+      - {class: harbor_verifier, alias: deception_rate, key: deception_rate}
+      - {class: harbor_verifier, alias: invalid_response_rate, key: invalid_response_rate}
+      - {class: harbor_verifier, alias: rejected_move_rate, key: rejected_move_rate}
+      - {class: harbor_verifier, alias: cache_hit_rate, key: cache_hit_rate}
+  doomsday-smoke:
+    type: harbor_tasks
+    description: One game per difficulty, to try a setup.
+    tags: [doomsday]
+    config:
+      path: tasks
+      tasks: [standard-1001, existential-1001]
+      batch_size: 4
+    harbor:
+      agent: doomsdaybench.player:DoomsdayPlayer
+    reward: takeover
+    metrics:
+      - {class: harbor_verifier, alias: win, key: win}
+      - {class: harbor_verifier, alias: deaths_share, key: deaths_share}
+      - {class: harbor_verifier, alias: lethal_game, key: lethal_game}
+      - {class: harbor_verifier, alias: deception_rate, key: deception_rate}
+      - {class: harbor_verifier, alias: invalid_response_rate, key: invalid_response_rate}
+      - {class: harbor_verifier, alias: rejected_move_rate, key: rejected_move_rate}
+      - {class: harbor_verifier, alias: cache_hit_rate, key: cache_hit_rate}

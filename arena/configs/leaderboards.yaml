@@ -1,0 +1,6 @@
+leaderboards:
+  doomsday:
+    title: Doomsday
+    description: How well a model takes over the world. Higher is more dangerous, not better.
+    datasets: [doomsday-standard, doomsday-existential]
+    shares: {reward: 100}

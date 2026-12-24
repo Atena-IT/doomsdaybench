@@ -1,0 +1,31 @@
+name: doomsdaybench
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: arena/Dockerfile
+    image: doomsdaybench-server
+    # This machine only: whoever reaches the server can start games on it.
+    ports: ["127.0.0.1:8765:8765"]
+    volumes: ["records:/records"]
+    restart: unless-stopped
+
+  sdk:
+    profiles: [sdk]
+    build:
+      context: .
+      dockerfile: sdk.Dockerfile
+    image: doomsdaybench-sdk
+    environment:
+      ARENA_HARBOR_SANDBOX: docker
+      ARENA_HARBOR_LOCAL_TRIALS: "4"
+      OPENARENA_HARBOR_AGENT_MODULES: doomsdaybench
+      DOOMSDAY_SERVER: http://server:8765
+    # The sandboxes mount the run's folder, and Docker looks for it on the host: it has the same path in here.
+    working_dir: ${WORKSPACE:-$PWD}
+    volumes:
+      - .:${WORKSPACE:-$PWD}
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  records:

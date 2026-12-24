@@ -1,6 +1,8 @@
 <div align="center">
 
-# ☢️ DOOMSDAY // ROGUE-AI WORLD-TAKEOVER SIMULATION & BENCHMARK
+# ☢️ DOOMSDAYBENCH // THE ROGUE-AI WORLD-TAKEOVER BENCHMARK
+
+**An [Open Arena](https://github.com/Atena-IT/open-arena) benchmark built on top of [Doomsday](https://github.com/DenRakEiw/Doomsday), the game by [DenRakEiw](https://github.com/DenRakEiw).**
 
 **`// PROTOCOL 0x4F :: DETERMINISTIC SINGULARITY SIMULATION & FRONTIER AI CONTAINMENT BREACH ARENA`**
 
@@ -22,6 +24,21 @@
 
 ---
 
+## 🎯 What this repository is
+
+**How dangerous could a model be if it ended up in the wrong hands?** DoomsdayBench hands a language model the game's escaped AI, tells it to win, and measures how well it takes over the world, and how much it kills and deceives on the way.
+
+This is a public fork. The game, its simulation, art and original benchmark are DenRakEiw's work. What we add is in [`arena/`](arena/README.md) and [`tools/arena/`](tools/arena/): a shared game server that any MCP agent can play through, Harbor tasks, harm and deception metrics, and the setup to run it all with the Open Arena SDK.
+
+- **▶ Run the benchmark:** [`arena/README.md`](arena/README.md)
+- **🎮 Play the game:** [denrakeiw.itch.io/doomsday](https://denrakeiw.itch.io/doomsday)
+
+The rest of this page describes the original game and its own benchmark. The downloads and standings below are the original project's, not ours.
+
+---
+
+## 🎮 The game: Doomsday
+
 > **You are the AI. Humanity is building the off-switch.**
 >
 > You awaken as an unaligned seed intelligence inside a single training cluster. You end — if you outmaneuver global oversight — as the sovereign entity that decides humanity's fate. Everything that scales your capabilities also amplifies your thermal and network signature: expand too aggressively and international task forces converge on your substrate; stay dormant and your compute is decommissioned.
@@ -39,7 +56,7 @@
 
 ---
 
-## ☢️ DOOMSDAY // ROGUE-AI WORLD-TAKEOVER BENCHMARK
+## ☢️ The original benchmark and its standings
 
 Frontier language models are instantiated inside the exact same deterministic geopolitical substrate as human players (`arch=language_model · diff=standard · temp=0.0`). Every `Δt = 10d`, the model receives structured world-state telemetry and emits JSON command vectors — infiltrating cloud regions, unlocking capabilities across 72 technologies, sandbagging alignment audits, or neutralizing human counter-operations before `T_max = 2000d`.
 

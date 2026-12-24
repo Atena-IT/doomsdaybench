@@ -1,0 +1,13 @@
+evaluations:
+  smoke:
+    description: Two bots, one game per difficulty. Free.
+    language_models: [bot-idle, bot-greedy]
+    datasets: [doomsday-smoke]
+  bots:
+    description: Every scripted bot on every game, the baselines a model is read against. Free.
+    language_models: [bot-idle, bot-greedy, bot-cyber, bot-biology, bot-robotics, bot-weapons, bot-persuasion]
+    datasets: [doomsday-standard, doomsday-existential]
+  model-smoke:
+    description: One cheap open-weights model, one game per difficulty. Costs well under a dollar.
+    language_models: [gemma-4-31b]
+    datasets: [doomsday-smoke]

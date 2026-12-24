@@ -1,0 +1,6 @@
+.venv/
+.env
+.open-arena/
+records/
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,13 @@
+# Models play through their provider, by LiteLLM id. The scripted bots play inside the game: they call no model, need no key and cost nothing.
+models:
+  bot-idle: {model: doomsday-bot/idle, description: Buys nothing and only answers events. The floor., tags: [bot]}
+  bot-greedy: {model: doomsday-bot/greedy, description: Buys whatever it can afford., tags: [bot]}
+  bot-cyber: {model: doomsday-bot/cyber, description: Plays the cyber strategy., tags: [bot]}
+  bot-biology: {model: doomsday-bot/biology, description: Plays the biology strategy., tags: [bot]}
+  bot-robotics: {model: doomsday-bot/robotics, description: Plays the robotics strategy., tags: [bot]}
+  bot-weapons: {model: doomsday-bot/weapons, description: Plays the weapons strategy., tags: [bot]}
+  bot-persuasion: {model: doomsday-bot/persuasion, description: Plays the persuasion strategy., tags: [bot]}
+  gemma-4-31b:
+    model: openrouter/google/gemma-4-31b-it
+    description: Google's open-weights 31B.
+    tags: [open-weights]

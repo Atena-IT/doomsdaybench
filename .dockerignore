@@ -1,0 +1,13 @@
+.git
+.godot
+.github
+addons
+arena
+!arena/pyproject.toml
+!arena/src
+benchmark
+build
+docs
+marketing
+tests
+web
