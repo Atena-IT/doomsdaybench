@@ -40,6 +40,8 @@ flowchart LR
     A -->|play| K["Keeper<br/>its own container"]
     K -->|writes| G
     K <-->|HTTP| S["Game server"]
+    A <-->|every model call| R["Recorder<br/>its own container"]
+    R <--> O["OpenRouter"]
 ```
 
 - **`/game/inbox`**: the world, one file per decision day. The first holds all of it, each later one only what changed.
@@ -48,16 +50,18 @@ flowchart LR
 - **`play <file>`**: sends a decision and prints what changed.
 
 A decision is final. Only the keeper writes `/game`, and the agent's container mounts it read-only, so not even root in
-there can change it. The agent reaches its model and a list of models, nothing else: not the game server, so no practice games, and not the
+there can change it. The agent reaches the recorder and a list of models, nothing else: not the game server, so no practice games, and not the
 game's public code. An agent that stops before the game ends scores 0; the Finished metric shows it.
 
-Tokens, cache hits and cost are the agent's own count. OpenCode counts reasoning apart, so its Output Tokens leave it out.
+Tokens, cache hits and cost are not the agent's own count: agents count differently, know no price for a new model, and do
+not mention the calls they make on the side. The **recorder** (`src/doomsdaybench/agent_task/recorder.py`) stands between
+the agent and OpenRouter, passes every call through as it is, and writes down the tokens and the charge OpenRouter reports.
+It alone has the key. Each call is a line of `calls.jsonl` in the trial's `agent/` folder, with the model it went to.
 
 The tasks are in `tasks-agent/`, written by `doomsdaybench tasks` from `src/doomsdaybench/agent_task/`. The agent is the
-`harbor.agent` of the `doomsday-agent` datasets: OpenCode unless you name another that Open Arena runs. The saved models
-are called through OpenRouter, so `allowed_hosts` has that and OpenCode's list of models, where it finds their prices and
-context sizes. For another provider or agent, change it in
-`src/doomsdaybench/tasks.py` and write the tasks again.
+`harbor.agent` of the `doomsday-agent` datasets: OpenCode, as `src/doomsdaybench/agents.py` points it at the recorder.
+Another Harbor agent that takes its provider's address from the environment needs one more class there.
+`models.opencode.ai` is where OpenCode finds a model's context size.
 
 ## Run it
 

@@ -49,9 +49,9 @@ tags = ["doomsday", "{difficulty}", "agent"]
 
 [agent]
 timeout_sec = 43200.0
-# The model and nothing else: the game's code is public, and so are other people's games.
+# The model, through the recorder, and nothing else: the game's code is public, and so are other people's games.
 network_mode = "allowlist"
-allowed_hosts = ["openrouter.ai", "models.opencode.ai"]
+allowed_hosts = ["recorder", "models.opencode.ai"]
 
 [verifier]
 timeout_sec = 180.0
@@ -76,8 +76,10 @@ def agent_task_files(seed: int, difficulty: str) -> dict[str, str]:
         "instruction.md": read("instruction.md"),
         "environment/Dockerfile": read("Dockerfile"),
         "environment/keeper.Dockerfile": read("keeper.Dockerfile"),
+        "environment/recorder.Dockerfile": read("recorder.Dockerfile"),
         "environment/docker-compose.yaml": read("docker-compose.yaml").format(seed=seed, difficulty=difficulty),
         "environment/keeper.py": read("keeper.py"),
+        "environment/recorder.py": read("recorder.py"),
         "environment/play": read("play"),
         "tests/test.sh": read("test.sh"),
         "tests/verify.py": read("verify.py"),

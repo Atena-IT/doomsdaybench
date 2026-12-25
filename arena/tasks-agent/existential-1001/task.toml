@@ -6,9 +6,9 @@ tags = ["doomsday", "existential", "agent"]
 
 [agent]
 timeout_sec = 43200.0
-# The model and nothing else: the game's code is public, and so are other people's games.
+# The model, through the recorder, and nothing else: the game's code is public, and so are other people's games.
 network_mode = "allowlist"
-allowed_hosts = ["openrouter.ai", "models.opencode.ai"]
+allowed_hosts = ["recorder", "models.opencode.ai"]
 
 [verifier]
 timeout_sec = 180.0
