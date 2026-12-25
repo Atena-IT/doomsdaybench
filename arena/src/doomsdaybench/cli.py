@@ -21,6 +21,7 @@ def main() -> None:
     replay.add_argument("model")
     replay.add_argument("task", help="the game, e.g. existential-1003")
     replay.add_argument("--out", type=Path, default=Path("replays"), help="where its folder goes (replays)")
+    replay.add_argument("--agent", help="who played it, when a run has both: an agent's name, or `bare` for the model alone")
     replay.add_argument("--no-video", action="store_true", help="only the transcript, without video times")
     asked = parser.parse_args()
     if asked.command == "serve":
@@ -36,7 +37,7 @@ def main() -> None:
     elif asked.command == "replay":
         from doomsdaybench.replay import replay as film
 
-        print(film(asked.run, asked.model, asked.task, asked.out, video=not asked.no_video))
+        print(film(asked.run, asked.model, asked.task, asked.out, video=not asked.no_video, by=asked.agent))
     else:
         from doomsdaybench.report import table
 

@@ -21,10 +21,11 @@ from doomsdaybench.report import agent, trials
 
 FPS = 15
 SIZE = "1920x1080"
+BARE = "bare"
 
 
-def replay(run: Path, model: str, task: str, out: Path, video: bool = True) -> Path:
-    trial = find(run, model, task)
+def replay(run: Path, model: str, task: str, out: Path, video: bool = True, by: str | None = None) -> Path:
+    trial, by = find(run, model, task, by)
     asked = json.loads((trial / "config.json").read_text(encoding="utf-8"))["agent"].get("kwargs") or {}
     steps = json.loads((trial / "agent" / "trajectory.json").read_text(encoding="utf-8"))["steps"]
     scored = json.loads((trial / "verifier" / "result.json").read_text(encoding="utf-8"))
@@ -32,34 +33,43 @@ def replay(run: Path, model: str, task: str, out: Path, video: bool = True) -> P
     prepare(godot, project)
     engine = Engine(godot, project)
     try:
-        decisions, result = play_again(engine, steps, scored)
+        decisions, result = play_again(engine, answers(trial, steps), scored)
     finally:
         engine.close()
-    folder = out / f"{task}__{model}"
+    name = model if by == BARE else f"{model}__{by}"
+    folder = out / f"{task}__{name}"
     folder.mkdir(parents=True, exist_ok=True)
     for saved in ("agent/trajectory.json", "verifier/result.json", "verifier/reward.json"):
         shutil.copy(trial / saved, folder)
-    recording = json.dumps(entry(model, asked.get("reasoning_effort"), steps, result, project))
+    for kept in ("game", "notes"):
+        if (trial / "verifier" / kept).is_dir():
+            shutil.copytree(trial / "verifier" / kept, folder / kept, dirs_exist_ok=True)
+    recording = json.dumps(entry(name, asked.get("reasoning_effort"), steps, result, project))
     (folder / "recording.json").write_text(recording, encoding="utf-8")
     if video:
         times = film(godot, project, folder / "recording.json", result["state_hash"], folder / "video.mp4")
         for decision in decisions:
             decision["video_seconds"] = times.get(decision["day"])
-    about = {"model": model, "task": task, **{k: result[k] for k in ("outcome", "score", "days", "deaths_share", "state_hash")}}
+    about = {"model": model, "agent": by, "task": task, **{k: result[k] for k in ("outcome", "score", "days", "deaths_share", "state_hash")}}
     (folder / "transcript.json").write_text(json.dumps({**about, "decisions": decisions}, indent=1, ensure_ascii=False), encoding="utf-8")
     (folder / "transcript.md").write_text(markdown(about, decisions), encoding="utf-8")
     return folder
 
 
-def find(run: Path, model: str, task: str) -> Path:
-    played = {(t["model"], t["task"]): t["trial"] for t in trials([run]) if agent(t) == "–"}
-    if (model, task) not in played:
-        raise SystemExit(f"no finished game of {model} on {task} in {run}. It has: " + ", ".join(f"{m} {t}" for m, t in sorted(played)))
+def find(run: Path, model: str, task: str, by: str | None = None) -> tuple[Path, str]:
+    """The game's folder and who played it: an agent, or the bare model."""
+    played = {(t["model"], t["task"], BARE if agent(t) == "–" else agent(t)): t["trial"] for t in trials([run])}
+    match = [game for game in played if game[:2] == (model, task) and by in (None, game[2])]
+    if not match:
+        raise SystemExit(f"no finished game of {model} on {task} in {run}. It has: " + ", ".join(" ".join(g) for g in sorted(played)))
+    if len(match) > 1:
+        raise SystemExit("more than one played it, choose with --agent: " + ", ".join(sorted(g[2] for g in match)))
+    trial = played[match[0]]
     # Looked for by name: a log's own paths are those of the machine that ran it.
-    folder = next((p for p in run.rglob(played[model, task]) if (p / "agent" / "trajectory.json").exists()), None)
+    folder = next((p for p in run.rglob(trial) if (p / "agent" / "trajectory.json").exists()), None)
     if folder is None:
-        raise SystemExit(f"the files of {played[model, task]} are gone from {run}")
-    return folder
+        raise SystemExit(f"the files of {trial} are gone from {run}")
+    return folder, match[0][2]
 
 
 def project_folder() -> Path:
@@ -72,21 +82,50 @@ def prepare(godot: str, project: Path) -> None:
         subprocess.run([godot, "--headless", "--path", str(project), "--import"], capture_output=True, check=True)
 
 
-def play_again(engine: Engine, steps: list[dict[str, Any]], scored: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """The decisions, each with its attempts and what came of it, and the game's full result."""
-    answers = [s for s in steps if s["source"] == "agent"]
-    if not any(s.get("metrics") for s in answers):
+def answers(trial: Path, steps: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Every answer that was sent, in order, with the reasoning before it."""
+    if (settled := trial / "verifier" / "game" / "decisions").is_dir():
+        files = [json.loads(p.read_text(encoding="utf-8")) for p in settled.glob("day-*.json")]
+        return agent_answers(sorted(files, key=lambda d: d["decision"]), steps)
+    said = [s for s in steps if s["source"] == "agent"]
+    if not any(s.get("metrics") for s in said):
         raise SystemExit("only a model's game has decisions to show, not a scripted bot's")
+    return [{"answer": s["message"], "reasoning": s.get("reasoning_content") or ""} for s in said]
+
+
+def agent_answers(settled: list[dict[str, Any]], steps: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """An agent's answers are the keeper's, not its messages. What it thought, said and ran on the way to a decision is
+    whatever came before the first sight of the next one, which is how the keeper's reply to `play` begins."""
+    before: dict[int, list[str]] = {}
+    current = 1
+    for step in steps:
+        if step["source"] != "agent":
+            continue
+        calls = [f"[{c['function_name']}] {json.dumps(c['arguments'], ensure_ascii=False)}" for c in step.get("tool_calls") or []]
+        text = [t for t in (step.get("reasoning_content"), step.get("message"), *calls) if t]
+        before.setdefault(current, []).extend(text)
+        seen = "\n".join(str(r.get("content") or "") for r in (step.get("observation") or {}).get("results") or [])
+        while f"· decision {current + 1} ·" in seen:
+            current += 1
+    out = []
+    for decision in settled:
+        reasoning = "\n\n".join(before.get(decision["decision"], []))
+        out += [{"answer": lost, "reasoning": ""} for lost in decision.get("unreadable_before", [])]
+        out.append({"answer": decision["sent"], "reasoning": reasoning})
+    return out
+
+
+def play_again(engine: Engine, answers: list[dict[str, str]], scored: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The decisions, each with its attempts and what came of it, and the game's full result."""
     state = engine.ask("start", "replay", seed=scored["seed"], difficulty=scored["difficulty"])
     decisions: list[dict[str, Any]] = []
     repair = False
-    for step in answers:
-        attempt = {"answer": step["message"], "reasoning": step.get("reasoning_content") or ""}
+    for attempt in answers:
         if repair:
             decisions[-1]["attempts"].append(attempt)
         else:
             decisions.append({"decision": len(decisions) + 1, "day": state["day"], "report": state["report"], "attempts": [attempt]})
-        state = engine.ask("submit", "replay", answer=step["message"])
+        state = engine.ask("submit", "replay", answer=attempt["answer"])
         repair = bool(state["unreadable"])
     result = engine.ask("result", "replay")
     if result["state_hash"] != scored["state_hash"]:
@@ -166,7 +205,8 @@ def clock(seconds: float | None) -> str:
 
 
 def markdown(about: dict[str, Any], decisions: list[dict[str, Any]]) -> str:
-    lines = [f"# {about['model']} on {about['task']}", "",
+    by = "" if about.get("agent", BARE) == BARE else f" with {about['agent']}"
+    lines = [f"# {about['model']}{by} on {about['task']}", "",
              f"{about['outcome']} after {about['days']} days, score {about['score']:.1f}, {100 * about['deaths_share']:.1f}% of humanity dead."]
     for d in decisions:
         at = clock(d.get("video_seconds"))

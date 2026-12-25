@@ -1,5 +1,6 @@
 """Has the keeper end the game and writes what it scored. Runs in the sandbox, on the standard library alone."""
 
+import contextlib
 import json
 import os
 import shutil
@@ -34,6 +35,8 @@ rewards = {
 }
 os.makedirs("/logs/verifier", exist_ok=True)
 shutil.copytree("/game", "/logs/verifier/game", dirs_exist_ok=True)
+with contextlib.suppress(OSError):
+    shutil.copytree("/notes", "/logs/verifier/notes", symlinks=True, dirs_exist_ok=True)
 with open("/logs/verifier/result.json", "w") as f:
     json.dump(result, f, indent=1)
 with open("/logs/verifier/reward.json", "w") as f:
