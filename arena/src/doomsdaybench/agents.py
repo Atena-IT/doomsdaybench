@@ -128,8 +128,12 @@ class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
         logs = self.environment_logs_dir / "opencode"
         env = {**self.model_connection.env, "OPENCODE_FAKE_VCS": "git", "XDG_DATA_HOME": f"{logs}/xdg-data", "XDG_STATE_HOME": f"{logs}/xdg-state"}
         start = f"mkdir -p {logs} && (setsid opencode serve --port 4096 > {logs}/server.log 2>&1 < /dev/null &)"
-        ready = f"curl -s -o /dev/null --retry 100 --retry-delay 1 --retry-connrefused --retry-max-time 60 {self.SERVER}/session"
-        command = " && ".join(filter(None, [self._build_register_config_command(), start, ready]))
+        # The first request can get lost while the server starts, so each has a few seconds and is then sent again.
+        ready = (
+            f"for i in $(seq 1 30); do curl -sf -m 5 -o /dev/null {self.SERVER}/session && echo ready after $i >> {logs}/server.log && exit 0; "
+            f"sleep 1; done; tail -n 5 {logs}/server.log >&2; exit 1"
+        )
+        command = " && ".join(filter(None, [self._build_register_config_command(), start, f"{{ {ready}; }}"]))
         await self.exec_as_agent(environment, command=command, env=env)
         asked = await self.exec_as_agent(environment, command=self._post("/session", {"title": "Doomsday", "permission": self.ALLOWED}))
         self._session = json.loads(asked.stdout)["id"]
