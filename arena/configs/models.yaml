@@ -10,7 +10,7 @@ models:
 
   # Recent open-weights models: three of the best between 4B and 40B on Artificial Analysis' Progress Index
   # (24 December 2026), and both sizes of Mistral 5. All think before they answer, at the level and limit of the game's
-  # own "high" setting.
+  # own "high" setting unless noted.
   muse-glimmer-1.5:
     model: openrouter/meta/muse-glimmer-1.5
     description: Meta's 30B, dense.
@@ -22,9 +22,10 @@ models:
     params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]
   inkling-2-mini:
+    # On high it repeats itself until the token limit and never answers.
     model: openrouter/thinkingmachines/inkling-2-mini
     description: Thinking Machines' 26B mixture of experts, 5.4B active.
-    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    params: {temperature: 0, max_tokens: 16000, reasoning_effort: medium, supports_reasoning: true}
     tags: [open-weights]
   mistral-5-nano:
     model: openrouter/mistralai/mistral-5-nano
