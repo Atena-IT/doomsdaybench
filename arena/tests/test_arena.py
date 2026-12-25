@@ -146,7 +146,7 @@ def test_a_saved_game_is_played_again_decision_by_decision(engine):
     assert [len(d["attempts"]) for d in decisions] == [1, 2, 1]
     assert [d["day"] for d in decisions] == sorted({d["day"] for d in decisions})
     assert decisions[0]["done"] == 1 and len(decisions[0]["refused"]) == 1
-    assert replay.caption(decisions[0]) == "Day 0: origin usa, buy nonsense (1 refused)"
+    assert [replay.said(m) for m in decisions[0]["moves"]] == ["origin usa", "buy nonsense"]
     assert result["state_hash"] == scored["state_hash"]
     text = replay.markdown({"model": "m", "task": "t", **result}, decisions)
     assert "thought 1" in text and "Reasoning, attempt 2" in text

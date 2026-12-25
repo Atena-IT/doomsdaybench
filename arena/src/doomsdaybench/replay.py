@@ -1,7 +1,8 @@
-"""One game of one model as a video and a transcript, each decision with its game day and its second of video.
+"""Everything about one game of one model in one folder: its saved files, the video of its replay, and a transcript that
+gives each decision its game day and its second of video.
 
 The saved answers are played again on a local engine: the same moves always give the same game, and the state it ends
-in must be the one the benchmark scored. The game then films itself watching that recording.
+in must be the one the benchmark scored. The game then films itself watching that recording, as it is: nothing is edited.
 """
 
 from __future__ import annotations
@@ -19,17 +20,16 @@ from doomsdaybench.games import MARK, Engine
 from doomsdaybench.report import trials
 
 FPS = 15
-# The watched game runs two days a second, so a faster video is one with fewer frames per game second.
-GAME_DAYS_PER_SECOND = 2
 SIZE = "1920x1080"
 
 
-def replay(run: Path, model: str, task: str, out: Path, speed: int, video: bool = True) -> Path:
+def replay(run: Path, model: str, task: str, out: Path, video: bool = True) -> Path:
     trial = find(run, model, task)
     asked = json.loads((trial / "config.json").read_text(encoding="utf-8"))["agent"].get("kwargs") or {}
     steps = json.loads((trial / "agent" / "trajectory.json").read_text(encoding="utf-8"))["steps"]
     scored = json.loads((trial / "verifier" / "result.json").read_text(encoding="utf-8"))
     godot, project = os.environ.get("GODOT", "godot"), project_folder()
+    prepare(godot, project)
     engine = Engine(godot, project)
     try:
         decisions, result = play_again(engine, steps, scored)
@@ -37,8 +37,12 @@ def replay(run: Path, model: str, task: str, out: Path, speed: int, video: bool 
         engine.close()
     folder = out / f"{task}__{model}"
     folder.mkdir(parents=True, exist_ok=True)
+    for saved in ("agent/trajectory.json", "verifier/result.json", "verifier/reward.json"):
+        shutil.copy(trial / saved, folder)
+    recording = json.dumps(entry(model, asked.get("reasoning_effort"), steps, result, project))
+    (folder / "recording.json").write_text(recording, encoding="utf-8")
     if video:
-        times = film(godot, project, entry(model, asked.get("reasoning_effort"), steps, result, project), decisions, folder / "video.mp4", speed)
+        times = film(godot, project, folder / "recording.json", result["state_hash"], folder / "video.mp4")
         for decision in decisions:
             decision["video_seconds"] = times.get(decision["day"])
     about = {"model": model, "task": task, **{k: result[k] for k in ("outcome", "score", "days", "deaths_share", "state_hash")}}
@@ -60,6 +64,12 @@ def find(run: Path, model: str, task: str) -> Path:
 
 def project_folder() -> Path:
     return Path(os.environ.get("DOOMSDAY_PROJECT") or Path(__file__).resolve().parents[3])
+
+
+def prepare(godot: str, project: Path) -> None:
+    """A fresh clone has neither the images nor the texts as Godot reads them."""
+    if not any((project / "data").rglob("*.translation")) or not (project / ".godot" / "imported").is_dir():
+        subprocess.run([godot, "--headless", "--path", str(project), "--import"], capture_output=True, check=True)
 
 
 def play_again(engine: Engine, steps: list[dict[str, Any]], scored: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -103,16 +113,6 @@ def said(move: dict[str, Any]) -> str:
     return " ".join(str(v).replace("_", " ") for v in (move.get("do", ""), *(v for k, v in move.items() if k != "do")))
 
 
-def caption(decision: dict[str, Any]) -> str:
-    if decision["invalid"]:
-        text = "no readable answer"
-    else:
-        text = ", ".join(said(m) for m in decision["moves"]) or "waits"
-        if decision["refused"]:
-            text += f" ({len(decision['refused'])} refused)"
-    return f"Day {decision['day']}: {text}"
-
-
 def entry(model: str, effort: str | None, steps: list[dict[str, Any]], result: dict[str, Any], project: Path) -> dict[str, Any]:
     """The game's own file of a benchmark run (`game/bench/bench_entry.gd`)."""
     metrics = [s["metrics"] for s in steps if s.get("metrics")]
@@ -133,35 +133,32 @@ def entry(model: str, effort: str | None, steps: list[dict[str, Any]], result: d
     }
 
 
-def film(godot: str, project: Path, entry: dict[str, Any], decisions: list[dict[str, Any]], out: Path, speed: int) -> dict[int, float]:
+def film(godot: str, project: Path, recording: Path, state_hash: str, out: Path) -> dict[int, float]:
     """Films the game and returns the second of video each day starts on."""
     if shutil.which("ffmpeg") is None:
         raise SystemExit("the video needs ffmpeg; --no-video writes the transcript alone")
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
-        (folder / "entry.json").write_text(json.dumps(entry), encoding="utf-8")
-        (folder / "captions.json").write_text(json.dumps({d["day"]: caption(d) for d in decisions}), encoding="utf-8")
         movie = folder / "movie.avi"
         # A home of its own: the player's profile and settings are neither used nor touched.
         home = {name: str(folder) for name in ("APPDATA", "XDG_DATA_HOME", "XDG_CONFIG_HOME")}
         done = subprocess.run(
             [godot, "--path", str(project), "--audio-driver", "Dummy", "--resolution", SIZE, "--position", "-4000,100",
-             "--write-movie", str(movie), "--fixed-fps", str(FPS * GAME_DAYS_PER_SECOND // speed), "res://tools/arena/replay.tscn",
-             "--", f"--spectate={folder / 'entry.json'}", f"--captions={folder / 'captions.json'}"],
+             "--write-movie", str(movie), "--fixed-fps", str(FPS), "res://tools/arena/replay.tscn",
+             "--", f"--spectate={recording.resolve()}"],
             env={**os.environ, **home}, capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         said = [json.loads(line[len(MARK):]) for line in done.stdout.splitlines() if line.startswith(MARK)]
         end = next((line for line in said if "end" in line), None)
         if end is None:
             raise SystemExit("the game did not film the replay:\n" + (done.stdout + done.stderr)[-2000:])
-        if end["state_hash"] != entry["hash"]:
+        if end["state_hash"] != state_hash:
             raise SystemExit("the filmed game left the recording")
-        start = next(line["start"] for line in said if "start" in line)
         subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-r", str(FPS), "-i", str(movie), "-an", "-vf", f"trim=start_frame={start},setpts=PTS-STARTPTS",
-             "-c:v", "libx264", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)], check=True,
+            ["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-an", "-c:v", "libx264", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+             str(out)], check=True,
         )
-    return {line["day"]: round((line["frame"] - start) / FPS, 2) for line in said if "day" in line}
+    return {line["day"]: round(line["frame"] / FPS, 2) for line in said if "day" in line}
 
 
 def clock(seconds: float | None) -> str:
