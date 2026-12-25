@@ -16,6 +16,10 @@ evaluations:
     description: One game of one cheap model as a coding agent.
     language_models: [mistral-5-nano]
     datasets: [doomsday-agent-trial]
+  agent-models-trial:
+    description: One game each of two weaker models as coding agents.
+    language_models: [inkling-2-mini, qwen4-35b-a3b]
+    datasets: [doomsday-agent-trial]
   models:
     description: Every model on the hardest level.
     language_models: [muse-glimmer-1.5, qwen4-35b-a3b, inkling-2-mini, mistral-5-nano, mistral-5-flash]

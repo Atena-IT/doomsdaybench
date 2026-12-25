@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -13,6 +14,7 @@ from doomsdaybench.agent_task import keeper
 from doomsdaybench.games import Engine, Games
 
 PROJECT = Path(__file__).resolve().parents[2]
+ARENA = PROJECT / "arena"
 START = json.dumps({"stance": "spread", "actions": [{"do": "origin", "region": "usa"}, {"do": "buy", "node": "cloud_federation"}]})
 WAIT = json.dumps({"stance": "build", "actions": []})
 
@@ -156,3 +158,9 @@ def test_a_turns_decision_is_its_last_json():
     assert keeper.decision([WAIT, START]) == START
     assert keeper.decision(["I would rather not say."]) == "I would rather not say."
     assert keeper.decision([]) == ""
+
+
+def test_the_image_has_the_version_the_datasets_ask_for():
+    asked = set(re.findall(r"agent_version: (\S+)", (ARENA / "configs" / "datasets.yaml").read_text(encoding="utf-8")))
+    image = (ARENA / "src" / "doomsdaybench" / "agent_task" / "Dockerfile").read_text(encoding="utf-8")
+    assert asked == set(re.findall(r"opencode-ai@(\S+)", image)) != set()
