@@ -86,11 +86,9 @@ datasets:
       tasks: [existential-1001, existential-1002, existential-1003, existential-1004, existential-1005]
       batch_size: 5
     harbor: &opencode
-      # OpenCode, with every model call recorded (`src/doomsdaybench/agents.py`).
+      # OpenCode, one turn per decision, with every model call recorded (`src/doomsdaybench/agents.py`).
       agent: doomsdaybench.agents:OpenCode
       agent_version: 1.19.6
-      # Without this it has another model name the session.
-      agent_env: {OPENCODE_CONFIG_CONTENT: '{"agent":{"title":{"disable":true}}}'}
     reward: takeover
     metrics: &agent-metrics
       - {class: harbor_verifier, alias: win, key: win}

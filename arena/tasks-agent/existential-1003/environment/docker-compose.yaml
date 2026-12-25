@@ -1,10 +1,9 @@
 # The keeper alone talks to the game server and writes /game. The agent's container mounts that folder read-only, so not
-# even root in there can change what happened, and hands its decisions over through /outbox.
+# even root in there can change what happened. Its replies are the decisions: the benchmark hands them to the keeper.
 services:
   main:
     volumes:
       - game:/game:ro
-      - outbox:/outbox
     depends_on: [keeper, recorder]
   keeper:
     build:
@@ -16,7 +15,6 @@ services:
       DOOMSDAY_DIFFICULTY: existential
     volumes:
       - game:/game
-      - outbox:/outbox:ro
     extra_hosts: ["host.docker.internal:host-gateway"]
     # Named, so that Harbor's network limits hold for the agent and not for the keeper.
     networks: [default]
@@ -31,4 +29,3 @@ services:
     networks: [default]
 volumes:
   game:
-  outbox:

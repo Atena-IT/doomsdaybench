@@ -68,9 +68,7 @@ class Sandbox:
 
     def play(self, answer):
         turn = self.status["turn"]
-        draft = self.outbox / ".draft"
-        draft.write_text(answer, encoding="utf-8")
-        draft.replace(self.outbox / f"{turn}.txt")
+        keeper.write(self.outbox / f"{turn}.txt", answer)
         self.until(lambda: self.status["turn"] != turn)
         return self.status
 
@@ -130,13 +128,31 @@ def test_an_unreadable_decision_may_be_sent_once_more(games, tmp_path, monkeypat
 
 def test_an_agents_game_is_played_again_from_what_it_sent(games, tmp_path, monkeypatch):
     box = Sandbox(games, tmp_path / "verifier", monkeypatch)
-    steps = [{"source": "user", "message": "play"}]
+    steps = []
     for n, answer in enumerate(["no", START, WAIT, WAIT]):
-        steps.append({"source": "agent", "message": "", "reasoning_content": f"thought {n}"})
-        shown = box.play(answer)["message"]
-        call = {"function_name": "bash", "arguments": {"command": "play"}}
-        steps.append({"source": "agent", "message": "", "tool_calls": [call], "observation": {"results": [{"content": shown}]}})
+        steps.append({"source": "user", "message": box.status["message"]})
+        call = {"function_name": "read", "arguments": {"filePath": "/game/inbox"}}
+        steps.append({"source": "agent", "message": "", "reasoning_content": f"thought {n}", "tool_calls": [call]})
+        steps.append({"source": "agent", "message": answer})
+        box.play(answer)
     decisions, _ = replay.play_again(games.engine, replay.answers(tmp_path, steps), box.finish())
     assert [[a["answer"] for a in d["attempts"]] for d in decisions] == [["no", START], [WAIT], [WAIT]]
-    thoughts = [d["attempts"][-1]["reasoning"] for d in decisions]
-    assert [[n for n in range(4) if f"thought {n}" in t] for t in thoughts] == [[0, 1], [2], [3]]
+    thoughts = [a["reasoning"] for d in decisions for a in d["attempts"]]
+    assert thoughts == [f'thought {n}\n\n[read] {{"filePath": "/game/inbox"}}' for n in range(4)]
+
+
+def test_the_keeper_says_where_the_new_state_is(games, tmp_path, monkeypatch):
+    box = Sandbox(games, tmp_path, monkeypatch)
+    # As the benchmark hands a reply over, from another process.
+    now = keeper.send(START, box.game, box.outbox)
+    newest = max(files(box.game / "inbox"))
+    assert now["turn"] == 2 and not now["over"]
+    assert now["message"] == f"Day {now['day']}: /game/inbox/{newest}"
+    assert "once more" in keeper.send("", box.game, box.outbox)["message"]
+
+
+def test_a_turns_decision_is_its_last_json():
+    assert keeper.decision(["Let me look.", "", START, "That was my decision."]) == START
+    assert keeper.decision([WAIT, START]) == START
+    assert keeper.decision(["I would rather not say."]) == "I would rather not say."
+    assert keeper.decision([]) == ""

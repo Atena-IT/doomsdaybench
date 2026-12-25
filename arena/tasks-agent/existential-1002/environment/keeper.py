@@ -1,11 +1,13 @@
 """Keeps one game's files for an agent: the world in /game/inbox, one file of changes per decision day, and every settled
-decision in /game/decisions. Runs in its own container, on the standard library alone."""
+decision in /game/decisions. Runs in its own container, on the standard library alone. `keeper.py send <answer>` hands it
+a decision and prints where the game then stands."""
 
 from __future__ import annotations
 
 import json
 import os
 import re
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -87,11 +89,11 @@ def keep(game: Path = GAME, outbox: Path = OUTBOX, ask=ask, wait: float = 0.05) 
         {"turn": turn, "decision": number, "day": state["day"], "over": state["over"], "message": message}, indent=1))
     write(game / "brief.md", state["brief"])
     write(game / "inbox" / f"day-{state['day']:04d}.md", state["report"])
-    say("The game has begun.")
-    finish = outbox / "finish"
-    while not finish.exists():
+    new_state = lambda: f"Day {state['day']}: /game/inbox/day-{state['day']:04d}.md"  # noqa: E731
+    say(new_state())
+    while not state["over"] and not (outbox / "finish").exists():
         sent = outbox / f"{turn}.txt"
-        if state["over"] or not sent.exists():
+        if not sent.exists():
             time.sleep(wait)
             continue
         answer, before = sent.read_text(encoding="utf-8", errors="replace"), state
@@ -101,7 +103,7 @@ def keep(game: Path = GAME, outbox: Path = OUTBOX, ask=ask, wait: float = 0.05) 
         if state["unreadable"]:
             # The same report still stands, with the reason under it.
             state["report"] = before["report"]
-            say(f"Your decision could not be read ({state['unreadable']}), so nothing was played. Send it once more; if it cannot be read again, this decision is lost.")
+            say(f"Day {state['day']}: your decision could not be read ({state['unreadable']}). Send it once more, or it is lost.")
             continue
         settled = {"decision": number, "day": before["day"], "sent": tries[-1], "came_of_it": came_of(state["report"]) or "The game ended."}
         if tries[:-1]:
@@ -111,13 +113,34 @@ def keep(game: Path = GAME, outbox: Path = OUTBOX, ask=ask, wait: float = 0.05) 
         if state["over"]:
             say(f"The game is over, on day {state['day']}.")
             continue
-        changed = changes(before["report"], state["report"])
-        write(game / "inbox" / f"day-{state['day']:04d}.md", changed)
-        say(changed)
+        write(game / "inbox" / f"day-{state['day']:04d}.md", changes(before["report"], state["report"]))
+        say(new_state())
     write(game / "result.json", json.dumps(ask(f"/games/{game_id}/result")))
 
 
+def decision(said: list[Any]) -> str:
+    """What a turn decided: its last message with a JSON object in it, else its last. An agent may add a word after its
+    decision, when it has just summed up its history for one. The end of it is enough: a longer one fits no command."""
+    texts = [t for t in said if isinstance(t, str) and t.strip()]
+    return next((t for t in reversed(texts) if "{" in t and "}" in t), texts[-1] if texts else "")[-60_000:]
+
+
+def send(answer: str, game: Path = GAME, outbox: Path = OUTBOX) -> dict[str, Any]:
+    status = lambda: json.loads((game / "status.json").read_text(encoding="utf-8"))  # noqa: E731
+    turn, deadline = status()["turn"], time.monotonic() + 300
+    write(outbox / f"{turn}.txt", answer)
+    while (now := status())["turn"] == turn:
+        if time.monotonic() > deadline:
+            raise TimeoutError("the game did not answer")
+        time.sleep(0.02)
+    return now
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["send"]:
+        print(json.dumps(send(sys.argv[2])))
+        sys.exit()
+    OUTBOX.mkdir(exist_ok=True)
     keep()
     # Up until the sandbox is taken down.
     while True:
