@@ -5,7 +5,7 @@ services:
     volumes:
       - game:/game:ro
       - outbox:/outbox
-    depends_on: [keeper]
+    depends_on: [keeper, recorder]
   keeper:
     build:
       context: ${{CONTEXT_DIR}}
@@ -19,6 +19,15 @@ services:
       - outbox:/outbox:ro
     extra_hosts: ["host.docker.internal:host-gateway"]
     # Named, so that Harbor's network limits hold for the agent and not for the keeper.
+    networks: [default]
+  # The agent's only way to the model. It alone has the key, and keeps each call's usage where the agent cannot see it.
+  recorder:
+    build:
+      context: ${{CONTEXT_DIR}}
+      dockerfile: recorder.Dockerfile
+    environment:
+      OPENROUTER_API_KEY: ${{OPENROUTER_API_KEY:-}}
+      UPSTREAM: ${{RECORDER_UPSTREAM:-https://openrouter.ai}}
     networks: [default]
 volumes:
   game:

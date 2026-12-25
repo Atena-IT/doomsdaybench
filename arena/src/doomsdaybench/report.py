@@ -38,7 +38,9 @@ def cache_use(result: Path) -> dict[str, float]:
 def agent(trial: dict[str, Any]) -> str:
     """The agent that played, or a dash for the bare model, which the benchmark's own player asks."""
     name = trial.get("agent") or ""
-    return "–" if not name or name.startswith("doomsdaybench.") else name
+    if not name or name.startswith("doomsdaybench.player"):
+        return "–"
+    return name.rsplit(":", 1)[-1].lower() if name.startswith("doomsdaybench.") else name
 
 
 def spread(values: list[float]) -> str:
