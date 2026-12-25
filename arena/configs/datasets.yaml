@@ -85,8 +85,10 @@ datasets:
       path: tasks-agent
       tasks: [existential-1001, existential-1002, existential-1003, existential-1004, existential-1005]
       batch_size: 5
-    harbor:
+    harbor: &opencode
       agent: opencode
+      # Without this it has another model name the session.
+      agent_env: {OPENCODE_CONFIG_CONTENT: '{"agent":{"title":{"disable":true}}}'}
     reward: takeover
     metrics: &agent-metrics
       - {class: harbor_verifier, alias: win, key: win}
@@ -104,8 +106,7 @@ datasets:
       path: tasks-agent
       tasks: [existential-1001]
       batch_size: 5
-    harbor:
-      agent: opencode
+    harbor: *opencode
     reward: takeover
     metrics: *agent-metrics
   doomsday-trial:

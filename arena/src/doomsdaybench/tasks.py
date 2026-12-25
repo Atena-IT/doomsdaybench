@@ -51,7 +51,7 @@ tags = ["doomsday", "{difficulty}", "agent"]
 timeout_sec = 43200.0
 # The model and nothing else: the game's code is public, and so are other people's games.
 network_mode = "allowlist"
-allowed_hosts = ["openrouter.ai"]
+allowed_hosts = ["openrouter.ai", "models.opencode.ai"]
 
 [verifier]
 timeout_sec = 180.0

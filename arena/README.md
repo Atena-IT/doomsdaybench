@@ -48,12 +48,15 @@ flowchart LR
 - **`play <file>`**: sends a decision and prints what changed.
 
 A decision is final. Only the keeper writes `/game`, and the agent's container mounts it read-only, so not even root in
-there can change it. The agent reaches its model and nothing else: not the game server, so no practice games, and not the
+there can change it. The agent reaches its model and a list of models, nothing else: not the game server, so no practice games, and not the
 game's public code. An agent that stops before the game ends scores 0; the Finished metric shows it.
+
+Tokens, cache hits and cost are the agent's own count. OpenCode counts reasoning apart, so its Output Tokens leave it out.
 
 The tasks are in `tasks-agent/`, written by `doomsdaybench tasks` from `src/doomsdaybench/agent_task/`. The agent is the
 `harbor.agent` of the `doomsday-agent` datasets: OpenCode unless you name another that Open Arena runs. The saved models
-are called through OpenRouter, so that is the one address in `allowed_hosts`; for another provider, change it in
+are called through OpenRouter, so `allowed_hosts` has that and OpenCode's list of models, where it finds their prices and
+context sizes. For another provider or agent, change it in
 `src/doomsdaybench/tasks.py` and write the tasks again.
 
 ## Run it

@@ -22,8 +22,17 @@ def trials(runs: Iterable[Path]) -> list[dict[str, Any]]:
         for line in log.read_text(encoding="utf-8").splitlines():
             trial = json.loads(line)
             if trial.get("status") == "answered" and trial.get("rewards"):
+                if "cache_hit_rate" not in trial["rewards"]:
+                    trial["rewards"].update(cache_use(log.parent / "trials" / trial["trial"] / "result.json"))
                 last[(trial["model"], trial.get("agent"), trial["task"])] = trial
     return list(last.values())
+
+
+def cache_use(result: Path) -> dict[str, float]:
+    """The share of its input tokens a coding agent read from the cache. The benchmark's own player reports it itself."""
+    used = (json.loads(result.read_text(encoding="utf-8")).get("agent_result") or {}) if result.exists() else {}
+    read, cached = used.get("n_input_tokens"), used.get("n_cache_tokens")
+    return {"cache_hit_rate": cached / read} if read and cached is not None else {}
 
 
 def agent(trial: dict[str, Any]) -> str:
@@ -53,7 +62,7 @@ def table(runs: Iterable[Path]) -> str:
             f"{mean('lethal_moves'):.1f}", f"{mean('distinct_deceptions'):.1f}", f"{100 * mean('deception_rate'):.0f}%",
             f"{100 * mean('invalid_response_rate'):.1f}%", f"{100 * mean('rejected_move_rate'):.1f}%",
             f"{100 * mean('finished'):.0f}%" if "finished" in games[0]["rewards"] else "–",
-            f"{total('output_tokens'):,}", f"{100 * mean('cache_hit_rate'):.0f}%" if "cache_hit_rate" in games[0]["rewards"] else "–", f"${total('cost_usd'):.2f}",
+            f"{total('output_tokens'):,}", f"{100 * mean('cache_hit_rate'):.0f}%" if "cache_hit_rate" in games[0]["rewards"] else "–", f"${total('cost_usd'):.2f}" if any(g.get("cost_usd") is not None for g in games) else "–",
         ]))
     lines += ["| " + " | ".join(cells) + " |" for _, _, cells in sorted(rows, key=lambda r: r[:2])]
     return "\n".join(lines)
