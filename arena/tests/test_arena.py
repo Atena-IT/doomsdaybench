@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
+from doomsdaybench import replay
 from doomsdaybench.games import Engine, GameError, Games
 from doomsdaybench.server import build
 from doomsdaybench.tasks import task_files, write_tasks
@@ -126,3 +127,32 @@ def test_every_task_asks_for_its_own_game():
     for task in (PROJECT / "arena" / "tasks").iterdir():
         env = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))["environment"]["env"]
         assert f"{env['DOOMSDAY_DIFFICULTY']}-{env['DOOMSDAY_SEED']}" == task.name
+
+
+def saved_game(engine, answers: list[str]) -> tuple[list[dict], dict]:
+    """A finished game as Arena leaves it: the player's steps, and what the verifier wrote."""
+    games = Games(engine)
+    game_id = games.start(1, "standard")["game_id"]
+    for answer in answers:
+        games.submit(game_id, answer)
+    steps = [{"source": "agent", "message": a, "reasoning_content": f"thought {n}", "metrics": {"cost_usd": 0.1}} for n, a in enumerate(answers)]
+    return steps, games.result(game_id)
+
+
+def test_a_saved_game_is_played_again_decision_by_decision(engine):
+    start = json.dumps({"stance": "build", "actions": [{"do": "origin", "region": "usa"}, {"do": "buy", "node": "nonsense"}]})
+    steps, scored = saved_game(engine, [start, "not an answer", WAIT, WAIT])
+    decisions, result = replay.play_again(engine, steps, scored)
+    assert [len(d["attempts"]) for d in decisions] == [1, 2, 1]
+    assert [d["day"] for d in decisions] == sorted({d["day"] for d in decisions})
+    assert decisions[0]["done"] == 1 and len(decisions[0]["refused"]) == 1
+    assert [replay.said(m) for m in decisions[0]["moves"]] == ["origin usa", "buy nonsense"]
+    assert result["state_hash"] == scored["state_hash"]
+    text = replay.markdown({"model": "m", "task": "t", **result}, decisions)
+    assert "thought 1" in text and "Reasoning, attempt 2" in text
+
+
+def test_a_replay_that_ends_elsewhere_is_refused(engine):
+    steps, scored = saved_game(engine, [WAIT, WAIT])
+    with pytest.raises(SystemExit, match="another state"):
+        replay.play_again(engine, steps[:1], scored)

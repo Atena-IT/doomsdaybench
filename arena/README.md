@@ -65,6 +65,26 @@ once (4).
 `doomsdaybench report` takes several runs and reads them as one. Takeover and Deaths come with their standard deviation
 across the games.
 
+### Gather one game
+
+One command puts everything about one game of one model in a folder:
+
+```sh
+uv run doomsdaybench replay .open-arena/models mistral-5-nano existential-1003
+```
+
+`replays/existential-1003__mistral-5-nano/` then holds:
+
+- `video.mp4`: the game's own replay as it plays, at two game days a second, with nothing edited.
+- `transcript.md` and `transcript.json`: each decision with its game day, its time in the video, the model's reasoning,
+  its moves and the ones the rules refused. The JSON also has the report the model was answering.
+- `recording.json`: the replay as the game reads it.
+- `trajectory.json`, `result.json` and `reward.json`: the run's own files.
+
+It plays the saved answers again and stops if the game does not end exactly as the scored one did, so use the version of
+the game the model played. It runs on your machine, not in Docker, because filming needs a screen: set `GODOT` to
+[Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) and have `ffmpeg` installed. `--no-video` leaves the video out and needs no screen.
+
 ### Stop, resume, start over
 
 A stopped run picks up where it was. After changing the game or a metric, or when some games failed (Arena counts those
