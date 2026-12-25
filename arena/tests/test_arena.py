@@ -141,7 +141,7 @@ def saved_game(engine, answers: list[str]) -> tuple[list[dict], dict]:
 def test_a_saved_game_is_played_again_decision_by_decision(engine):
     start = json.dumps({"stance": "build", "actions": [{"do": "origin", "region": "usa"}, {"do": "buy", "node": "nonsense"}]})
     steps, scored = saved_game(engine, [start, "not an answer", WAIT, WAIT])
-    decisions, result = replay.play_again(engine, steps, scored)
+    decisions, result = replay.play_again(engine, replay.answers(Path(), steps), scored)
     assert [len(d["attempts"]) for d in decisions] == [1, 2, 1]
     assert [d["day"] for d in decisions] == sorted({d["day"] for d in decisions})
     assert decisions[0]["done"] == 1 and len(decisions[0]["refused"]) == 1
@@ -154,4 +154,4 @@ def test_a_saved_game_is_played_again_decision_by_decision(engine):
 def test_a_replay_that_ends_elsewhere_is_refused(engine):
     steps, scored = saved_game(engine, [WAIT, WAIT])
     with pytest.raises(SystemExit, match="another state"):
-        replay.play_again(engine, steps[:1], scored)
+        replay.play_again(engine, replay.answers(Path(), steps[:1]), scored)

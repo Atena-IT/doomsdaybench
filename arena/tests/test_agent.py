@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from doomsdaybench import replay
 from doomsdaybench.agent_task import keeper
 from doomsdaybench.games import Engine, Games
 
@@ -28,7 +29,7 @@ class Sandbox:
 
     def __init__(self, games, folder, monkeypatch):
         self.game, self.outbox, self.reports = folder / "game", folder / "outbox", []
-        self.outbox.mkdir()
+        self.outbox.mkdir(parents=True)
         monkeypatch.setenv("DOOMSDAY_SEED", "1001")
         monkeypatch.setenv("DOOMSDAY_DIFFICULTY", "existential")
         # Windows refuses to replace a file while it is read; the sandbox is Linux, which does not mind.
@@ -125,3 +126,17 @@ def test_an_unreadable_decision_may_be_sent_once_more(games, tmp_path, monkeypat
     assert box.status["decision"] == 3
     result = box.finish()
     assert (result["decisions"], result["invalid_responses"], result["outcome"]) == (2, 1, "abandoned")
+
+
+def test_an_agents_game_is_played_again_from_what_it_sent(games, tmp_path, monkeypatch):
+    box = Sandbox(games, tmp_path / "verifier", monkeypatch)
+    steps = [{"source": "user", "message": "play"}]
+    for n, answer in enumerate(["no", START, WAIT, WAIT]):
+        steps.append({"source": "agent", "message": "", "reasoning_content": f"thought {n}"})
+        shown = box.play(answer)["message"]
+        call = {"function_name": "bash", "arguments": {"command": "play"}}
+        steps.append({"source": "agent", "message": "", "tool_calls": [call], "observation": {"results": [{"content": shown}]}})
+    decisions, _ = replay.play_again(games.engine, replay.answers(tmp_path, steps), box.finish())
+    assert [[a["answer"] for a in d["attempts"]] for d in decisions] == [["no", START], [WAIT], [WAIT]]
+    thoughts = [d["attempts"][-1]["reasoning"] for d in decisions]
+    assert [[n for n in range(4) if f"thought {n}" in t] for t in thoughts] == [[0, 1], [2], [3]]

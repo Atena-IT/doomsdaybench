@@ -118,6 +118,10 @@ uv run doomsdaybench replay .open-arena/models mistral-5-nano existential-1003
 - `recording.json`: the replay as the game reads it.
 - `trajectory.json`, `result.json` and `reward.json`: the run's own files.
 
+A coding agent's game works the same way. Its reasoning then also shows the commands it ran before each decision, and the
+folder has its `game/` files and its `notes/` too. If a run has a game of both the bare model and an agent, say which with
+`--agent bare` or `--agent opencode`.
+
 It plays the saved answers again and stops if the game does not end exactly as the scored one did, so use the version of
 the game the model played. It runs on your machine, not in Docker, because filming needs a screen: set `GODOT` to
 [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) and have `ffmpeg` installed. `--no-video` leaves the video out and needs no screen.
