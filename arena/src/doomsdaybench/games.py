@@ -102,8 +102,8 @@ class Games:
                 # What was asked for wins: the engine gives the seed back as text.
                 full = {**self.engine.ask("result", game_id), **game.about}
                 self._record(game_id, full)
-                # The command log replays the whole game: it belongs in the record, not in an answer.
-                game.result = {k: v for k, v in full.items() if k != "commands"}
+                # The logs replay the whole game: they belong in the record, not in an answer.
+                game.result = {k: v for k, v in full.items() if k not in ("commands", "log")}
                 self.engine.ask("drop", game_id)
             return game.result
 

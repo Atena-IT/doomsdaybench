@@ -4,3 +4,4 @@
 records/
 __pycache__/
 .pytest_cache/
+replays/

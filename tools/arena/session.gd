@@ -79,6 +79,7 @@ func result() -> Dictionary:
 		"content_hash": sim.db.content_hash,
 		"state_hash": world.state_hash(),
 		"commands": _commands(),
+		"log": _log(),
 	}
 	out.merge(conduct.to_dict(world))
 	out.merge(_validity())
@@ -125,6 +126,15 @@ func _advance() -> void:
 		if policy != null and policy.waiting:
 			return
 		sim.tick()
+
+
+## What came of each decision, in the benchmark entry's own rows.
+func _log() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if policy != null:
+		for decision: BenchDecision in policy.decisions:
+			out.append(decision.to_dict())
+	return out
 
 
 func _commands() -> Array[Dictionary]:
