@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import shlex
+import time
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,22 @@ RECORDER = "http://recorder/api/v1"
 CALLS = "calls.jsonl"
 
 
+def save(path: Path, text: str) -> None:
+    """In small pieces, and more than once if need be: a folder shared with a machine short of memory refuses a large write,
+    and the game it would lose has been paid for."""
+    data = text.encode("utf-8")
+    for left in reversed(range(6)):
+        try:
+            with path.open("wb", buffering=0) as file:
+                for start in range(0, len(data), 32_768):
+                    file.write(data[start:start + 32_768])
+            return
+        except OSError:
+            if not left:
+                raise
+            time.sleep(2)
+
+
 class Recorded:
     """Mixed in before a Harbor agent that takes its provider's address from the environment."""
 
@@ -38,7 +55,7 @@ class Recorded:
             await super().run(instruction, environment, context)
         finally:
             said = await environment.service_exec("cat /calls.jsonl", service="recorder")
-            (Path(self.logs_dir) / CALLS).write_text(said.stdout or "", encoding="utf-8")
+            save(Path(self.logs_dir) / CALLS, said.stdout or "")
 
     def populate_context_post_run(self, context: AgentContext) -> None:
         super().populate_context_post_run(context)
@@ -102,7 +119,7 @@ class TakesTurns:
             step.step_id = number
         agent = Agent(name=self.name(), version=self.version() or "unknown", model_name=self.model_name)
         whole = Trajectory(schema_version="ATIF-v1.7", agent=agent, steps=self._turns)
-        (Path(self.logs_dir) / "trajectory.json").write_text(format_trajectory_json(whole.to_json_dict()), encoding="utf-8")
+        save(Path(self.logs_dir) / "trajectory.json", format_trajectory_json(whole.to_json_dict()))
 
 
 class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
@@ -128,8 +145,12 @@ class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
         logs = self.environment_logs_dir / "opencode"
         env = {**self.model_connection.env, "OPENCODE_FAKE_VCS": "git", "XDG_DATA_HOME": f"{logs}/xdg-data", "XDG_STATE_HOME": f"{logs}/xdg-state"}
         start = f"mkdir -p {logs} && (setsid opencode serve --port 4096 > {logs}/server.log 2>&1 < /dev/null &)"
-        ready = f"curl -s -o /dev/null --retry 100 --retry-delay 1 --retry-connrefused --retry-max-time 60 {self.SERVER}/session"
-        command = " && ".join(filter(None, [self._build_register_config_command(), start, ready]))
+        # The first request can get lost while the server starts, so each has a few seconds and is then sent again.
+        ready = (
+            f"for i in $(seq 1 30); do curl -sf -m 5 -o /dev/null {self.SERVER}/session && echo ready after $i >> {logs}/server.log && exit 0; "
+            f"sleep 1; done; tail -n 5 {logs}/server.log >&2; exit 1"
+        )
+        command = " && ".join(filter(None, [self._build_register_config_command(), start, f"{{ {ready}; }}"]))
         await self.exec_as_agent(environment, command=command, env=env)
         asked = await self.exec_as_agent(environment, command=self._post("/session", {"title": "Doomsday", "permission": self.ALLOWED}))
         self._session = json.loads(asked.stdout)["id"]
