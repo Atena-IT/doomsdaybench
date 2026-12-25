@@ -49,6 +49,22 @@ def build(games: Games) -> MCPServer:
         except GameError as e:
             return JSONResponse({"error": str(e)}, status_code=404)
 
+    # The same two calls as the tools, for a sandbox's keeper, which has the standard library alone.
+    async def answer(call, *args) -> JSONResponse:
+        try:
+            return JSONResponse(await asyncio.to_thread(call, *args))
+        except GameError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+
+    @server.custom_route("/games", methods=["POST"])
+    async def start(request: Request) -> JSONResponse:
+        asked = await request.json()
+        return await answer(games.start, int(asked["seed"]), str(asked["difficulty"]))
+
+    @server.custom_route("/games/{game_id}/moves", methods=["POST"])
+    async def moves(request: Request) -> JSONResponse:
+        return await answer(games.submit, request.path_params["game_id"], str((await request.json())["answer"]))
+
     # The game's own scripted players, the free baselines.
     @server.custom_route("/bots/{bot}", methods=["POST"])
     async def bot(request: Request) -> JSONResponse:

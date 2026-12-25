@@ -11,7 +11,7 @@ from mcp import Client
 from doomsdaybench import replay
 from doomsdaybench.games import Engine, GameError, Games
 from doomsdaybench.server import build
-from doomsdaybench.tasks import task_files, write_tasks
+from doomsdaybench.tasks import write_tasks
 
 PROJECT = Path(__file__).resolve().parents[2]
 WAIT = json.dumps({"stance": "build", "actions": []})
@@ -114,11 +114,10 @@ def test_the_tools_play_a_game_and_none_of_them_ends_it(engine):
 
 
 def test_the_committed_tasks_are_the_generated_ones(tmp_path):
-    committed = PROJECT / "arena" / "tasks"
-    assert sorted(t.name for t in write_tasks(tmp_path)) == sorted(t.name for t in committed.iterdir())
-    for task in tmp_path.iterdir():
-        for name in task_files(0, ""):
-            assert (committed / task.name / name).read_text(encoding="utf-8") == (task / name).read_text(encoding="utf-8")
+    written = {p.relative_to(tmp_path): p.read_text(encoding="utf-8") for t in write_tasks(tmp_path / "tasks") for p in t.rglob("*") if p.is_file()}
+    arena = PROJECT / "arena"
+    committed = {p.relative_to(arena): p.read_text(encoding="utf-8") for f in ("tasks", "tasks-agent") for p in (arena / f).rglob("*") if p.is_file()}
+    assert written == committed
 
 
 def test_every_task_asks_for_its_own_game():

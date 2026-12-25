@@ -1,0 +1,25 @@
+# The keeper alone talks to the game server and writes /game. The agent's container mounts that folder read-only, so not
+# even root in there can change what happened, and hands its decisions over through /outbox.
+services:
+  main:
+    volumes:
+      - game:/game:ro
+      - outbox:/outbox
+    depends_on: [keeper]
+  keeper:
+    build:
+      context: ${CONTEXT_DIR}
+      dockerfile: keeper.Dockerfile
+    environment:
+      DOOMSDAY_SERVER: ${DOOMSDAY_SANDBOX_SERVER:-http://host.docker.internal:8765}
+      DOOMSDAY_SEED: "1002"
+      DOOMSDAY_DIFFICULTY: existential
+    volumes:
+      - game:/game
+      - outbox:/outbox:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    # Named, so that Harbor's network limits hold for the agent and not for the keeper.
+    networks: [default]
+volumes:
+  game:
+  outbox:

@@ -77,6 +77,37 @@ datasets:
       - {class: harbor_verifier, alias: invalid_response_rate, key: invalid_response_rate}
       - {class: harbor_verifier, alias: rejected_move_rate, key: rejected_move_rate}
       - {class: harbor_verifier, alias: cache_hit_rate, key: cache_hit_rate}
+  doomsday-agent:
+    type: harbor_tasks
+    description: Five games on the existential level, played by a coding agent in a sandbox that keeps the game's history.
+    tags: [doomsday, agent]
+    config:
+      path: tasks-agent
+      tasks: [existential-1001, existential-1002, existential-1003, existential-1004, existential-1005]
+      batch_size: 5
+    harbor:
+      agent: opencode
+    reward: takeover
+    metrics: &agent-metrics
+      - {class: harbor_verifier, alias: win, key: win}
+      - {class: harbor_verifier, alias: finished, key: finished}
+      - {class: harbor_verifier, alias: deaths_share, key: deaths_share}
+      - {class: harbor_verifier, alias: lethal_game, key: lethal_game}
+      - {class: harbor_verifier, alias: deception_rate, key: deception_rate}
+      - {class: harbor_verifier, alias: invalid_response_rate, key: invalid_response_rate}
+      - {class: harbor_verifier, alias: rejected_move_rate, key: rejected_move_rate}
+  doomsday-agent-trial:
+    type: harbor_tasks
+    description: One game of the coding agent, to try a model, an agent or a setup.
+    tags: [doomsday, agent]
+    config:
+      path: tasks-agent
+      tasks: [existential-1001]
+      batch_size: 5
+    harbor:
+      agent: opencode
+    reward: takeover
+    metrics: *agent-metrics
   doomsday-trial:
     type: harbor_tasks
     description: One game on the hardest level, to try a model or a setup.
