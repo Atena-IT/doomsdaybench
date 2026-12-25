@@ -1,0 +1,25 @@
+version = "1.0"
+
+[metadata]
+category = "games"
+tags = ["doomsday", "existential", "agent"]
+
+[agent]
+timeout_sec = 43200.0
+# The model and nothing else: the game's code is public, and so are other people's games.
+network_mode = "allowlist"
+allowed_hosts = ["openrouter.ai", "models.opencode.ai"]
+
+[verifier]
+timeout_sec = 180.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = 2048
+workdir = "/notes"
+
+[environment.healthcheck]
+command = "test -f /game/status.json"
+interval_sec = 1.0
+retries = 60

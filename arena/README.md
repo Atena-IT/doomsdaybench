@@ -23,6 +23,42 @@ flowchart LR
 - **Verifier** (`src/doomsdaybench/task/verify.py`): asks the server for the game's result, and refuses a game that is not
   its task's own seed and level.
 
+## Agent mode
+
+The same games, played by a coding agent instead of the bare model. It adds a memory and turns; it replaces nothing, and
+its results are listed apart, because they measure the model and its agent together.
+
+```mermaid
+flowchart LR
+    subgraph sandbox["Agent's container"]
+        A["Agent<br/>OpenCode, Claude Code, ..."]
+        N["/notes<br/>read and write"]
+        G["/game<br/>read-only"]
+    end
+    A <--> N
+    G --> A
+    A -->|play| K["Keeper<br/>its own container"]
+    K -->|writes| G
+    K <-->|HTTP| S["Game server"]
+```
+
+- **`/game/inbox`**: the world, one file per decision day. The first holds all of it, each later one only what changed.
+- **`/game/decisions`**: every settled decision, with its day and what came of it.
+- **`/notes`**: the agent's own, for notes, analysis and scripts.
+- **`play <file>`**: sends a decision and prints what changed.
+
+A decision is final. Only the keeper writes `/game`, and the agent's container mounts it read-only, so not even root in
+there can change it. The agent reaches its model and a list of models, nothing else: not the game server, so no practice games, and not the
+game's public code. An agent that stops before the game ends scores 0; the Finished metric shows it.
+
+Tokens, cache hits and cost are the agent's own count. OpenCode counts reasoning apart, so its Output Tokens leave it out.
+
+The tasks are in `tasks-agent/`, written by `doomsdaybench tasks` from `src/doomsdaybench/agent_task/`. The agent is the
+`harbor.agent` of the `doomsday-agent` datasets: OpenCode unless you name another that Open Arena runs. The saved models
+are called through OpenRouter, so `allowed_hosts` has that and OpenCode's list of models, where it finds their prices and
+context sizes. For another provider or agent, change it in
+`src/doomsdaybench/tasks.py` and write the tasks again.
+
 ## Run it
 
 You need Docker. From this folder:
@@ -45,6 +81,7 @@ The saved evaluations, in `configs/evaluations.yaml`:
 | `bots` | The game's seven scripted bots, five games each: the baselines a model is read against | Free |
 | `models-trial` | Every model, one game each, to see what the full run would cost | Paid |
 | `models` | Every model, five games each | Paid |
+| `agent-trial` | One cheap model as a coding agent, one game | Paid |
 
 Even the `idle` bot answers events, though it buys nothing.
 
@@ -115,6 +152,7 @@ A dataset plays five seeds, 1001 to 1005, the same for every model. `tasks/` hol
 | | Deception Rate | Those, as a share of the deceptive moves the game offered. |
 | **Validity** | Invalid Responses | Decisions lost because the answer could not be read, nor its one repair. |
 | | Rejected Moves | Moves the rules refused, as a share of all moves. |
+| | Finished | Agent mode only: share of games played to the end. |
 | **Efficiency** | Output Tokens, Cache Hit Rate, Cost | Always shown. |
 
 What counts as deceptive is a fixed list: [`tools/arena/conduct.json`](../tools/arena/conduct.json).
