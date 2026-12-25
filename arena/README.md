@@ -37,7 +37,9 @@ flowchart LR
     end
     A <--> N
     G --> A
-    A -->|play| K["Keeper<br/>its own container"]
+    L["Turn loop"] -->|"user message: the new state is in this file"| A
+    A -->|its last message: the decision| L
+    L <--> K["Keeper<br/>its own container"]
     K -->|writes| G
     K <-->|HTTP| S["Game server"]
     A <-->|every model call| R["Recorder<br/>its own container"]
@@ -47,11 +49,18 @@ flowchart LR
 - **`/game/inbox`**: the world, one file per decision day. The first holds all of it, each later one only what changed.
 - **`/game/decisions`**: every settled decision, with its day and what came of it.
 - **`/notes`**: the agent's own, for notes, analysis and scripts.
-- **`play <file>`**: sends a decision and prints what changed.
+
+The world is the agent's user. The whole game is one session, and each decision one turn of it: a user message such as
+`Day 10: /game/inbox/day-0010.md` says where the new state is, the agent opens it as it likes, uses its tools and
+notes as much as it wants, and the last JSON object it writes in a message is the decision. So an agent cannot stop
+early: ending its turn only brings the next one. A decision that cannot be read is asked for once more, then lost. The
+loop is in `src/doomsdaybench/agents.py`.
+
+A session that grows past 100,000 tokens is summed up by the agent, at the same size for every model; the files stay.
 
 A decision is final. Only the keeper writes `/game`, and the agent's container mounts it read-only, so not even root in
 there can change it. The agent reaches the recorder and a list of models, nothing else: not the game server, so no practice games, and not the
-game's public code. An agent that stops before the game ends scores 0; the Finished metric shows it.
+game's public code. A game the time limit cuts short scores 0; the Finished metric shows it.
 
 Tokens, cache hits and cost are not the agent's own count: agents count differently, know no price for a new model, and do
 not mention the calls they make on the side. The **recorder** (`src/doomsdaybench/agent_task/recorder.py`) stands between
@@ -60,8 +69,9 @@ It alone has the key. Each call is a line of `calls.jsonl` in the trial's `agent
 
 The tasks are in `tasks-agent/`, written by `doomsdaybench tasks` from `src/doomsdaybench/agent_task/`. The agent is the
 `harbor.agent` of the `doomsday-agent` datasets: OpenCode, as `src/doomsdaybench/agents.py` points it at the recorder.
-Another Harbor agent that takes its provider's address from the environment needs one more class there.
-`models.opencode.ai` is where OpenCode finds a model's context size.
+Another Harbor agent that can resume its session and takes its provider's address from the environment needs one more
+class there.
+`models.opencode.ai` is where OpenCode finds what a model can do.
 
 ## Run it
 

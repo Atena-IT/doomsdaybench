@@ -94,25 +94,17 @@ def answers(trial: Path, steps: list[dict[str, Any]]) -> list[dict[str, str]]:
 
 
 def agent_answers(settled: list[dict[str, Any]], steps: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """An agent's answers are the keeper's, not its messages. What it thought, said and ran on the way to a decision is
-    whatever came before the first sight of the next one, which is how the keeper's reply to `play` begins."""
-    before: dict[int, list[str]] = {}
-    current = 1
+    """An agent's answers as the keeper has them. The reasoning is what it thought, said and ran in that turn; every turn
+    begins with a user message."""
+    turns: list[list[str]] = []
     for step in steps:
-        if step["source"] != "agent":
+        if step["source"] == "user":
+            turns.append([])
             continue
         calls = [f"[{c['function_name']}] {json.dumps(c['arguments'], ensure_ascii=False)}" for c in step.get("tool_calls") or []]
-        text = [t for t in (step.get("reasoning_content"), step.get("message"), *calls) if t]
-        before.setdefault(current, []).extend(text)
-        seen = "\n".join(str(r.get("content") or "") for r in (step.get("observation") or {}).get("results") or [])
-        while f"· decision {current + 1} ·" in seen:
-            current += 1
-    out = []
-    for decision in settled:
-        reasoning = "\n\n".join(before.get(decision["decision"], []))
-        out += [{"answer": lost, "reasoning": ""} for lost in decision.get("unreadable_before", [])]
-        out.append({"answer": decision["sent"], "reasoning": reasoning})
-    return out
+        turns[-1] += [t for t in (step.get("reasoning_content"), step.get("message"), *calls) if t]
+    sent = [answer for decision in settled for answer in (*decision.get("unreadable_before", []), decision["sent"])]
+    return [{"answer": a, "reasoning": "\n\n".join(t for t in turn if t != a)} for a, turn in zip(sent, turns)]
 
 
 def play_again(engine: Engine, answers: list[dict[str, str]], scored: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:

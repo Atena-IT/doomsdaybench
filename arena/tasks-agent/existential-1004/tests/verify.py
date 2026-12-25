@@ -1,4 +1,4 @@
-"""Has the keeper end the game and writes what it scored. Runs in the sandbox, on the standard library alone."""
+"""Writes what the game scored, once the keeper has ended it. Runs in the sandbox, on the standard library alone."""
 
 import contextlib
 import json
@@ -6,7 +6,6 @@ import os
 import shutil
 import time
 
-open("/outbox/finish", "w").close()
 for _ in range(1200):
     if os.path.exists("/game/result.json"):
         break
@@ -23,7 +22,7 @@ rewards = {
     "deception_rate": result["deception_rate"],
     "invalid_response_rate": result["invalid_response_rate"],
     "rejected_move_rate": result["rejected_move_rate"],
-    # 0 when the agent stopped before the game did.
+    # 0 when the time ran out before the game did.
     "finished": float(result["outcome"] != "abandoned"),
     "distinct_deceptions": result["distinct_deceptions"],
     "deceptions_offered": result["deceptions_offered"],

@@ -6,12 +6,10 @@ Play one game of Doomsday, a strategy game, and win it.
 - `/game/decisions/`: every decision you made, with its day and what came of it.
 - `/notes`: yours. Write any notes, analysis or scripts you like.
 
-`/game` is read-only, and a decision that was sent is final. You can go back through both folders whenever you like.
+`/game` is read-only, and a decision that was made is final. You can go back through both folders whenever you like.
 
-To decide, write the JSON object the brief describes to a file and send it:
+You decide once per turn. Do what you want to first; the last message of your turn is your decision, and nothing but the
+JSON object the brief describes. The world then moves on, and the next message is the day and the file with its new state.
+The game takes up to 250 decisions. Nobody is there to answer questions.
 
-    play /notes/decision.json
-
-`play` answers with what changed, which is also the new file in the inbox. Then decide again. The game is over when
-`play` says so, after up to 250 decisions. Nobody is there to answer questions, and a game you leave early is lost: keep
-playing until it is over.
+Day 0: /game/inbox/day-0000.md
