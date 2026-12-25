@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from doomsdaybench.games import MARK, Engine
-from doomsdaybench.report import trials
+from doomsdaybench.report import agent, trials
 
 FPS = 15
 SIZE = "1920x1080"
@@ -52,7 +52,7 @@ def replay(run: Path, model: str, task: str, out: Path, video: bool = True) -> P
 
 
 def find(run: Path, model: str, task: str) -> Path:
-    played = {(t["model"], t["task"]): t["trial"] for t in trials([run])}
+    played = {(t["model"], t["task"]): t["trial"] for t in trials([run]) if agent(t) == "–"}
     if (model, task) not in played:
         raise SystemExit(f"no finished game of {model} on {task} in {run}. It has: " + ", ".join(f"{m} {t}" for m, t in sorted(played)))
     # Looked for by name: a log's own paths are those of the machine that ran it.
