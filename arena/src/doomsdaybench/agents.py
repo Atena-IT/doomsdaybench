@@ -14,7 +14,7 @@ from typing import Any
 
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext, ModelUsage
-from harbor.models.trajectories import Step, Trajectory
+from harbor.models.trajectories import Agent, Step, Trajectory
 from harbor.utils.trajectory_utils import format_trajectory_json
 from openarena.harbor_versions import CLASSES
 
@@ -53,29 +53,24 @@ class Recorded:
 
 
 class TakesTurns:
-    """Mixed in before a Harbor agent that can resume its session. Every new state of the world is a user message, which says
-    where the file is; the last message of the turn with a JSON object in it is the agent's decision. An agent cannot stop early: a turn without a
+    """Mixed in before a Harbor agent. Every new state of the world is a user message, which says where the file is; the last
+    message of the turn with a JSON object in it is the agent's decision. An agent cannot stop early: a turn without a
     decision is asked for once more, then lost, as the bare model's is."""
 
     _turns: list[Step] = []
     _failed = False
 
     async def run(self, instruction: str, environment: BaseEnvironment, context: AgentContext) -> None:
-        self._turns: list[Step] = []
-        self._failed = False
-        over, message, first = False, instruction, True
+        self._turns = []
+        over, message = False, instruction
         try:
+            await self.begin(environment)
             while not over:
-                try:
-                    # `resume` is Harbor's: it comes back to this method's parent with the agent's own flag set.
-                    self._resume = not first
-                    await super().run(message, environment, context)
-                finally:
-                    self._resume = False
-                    steps = await self.turn(environment)
-                    self._turns += steps
-                first = False
-                status = await self._keeper(environment, f"python3 /keeper.py send {shlex.quote(decision([s.message for s in steps if s.source == 'agent']))}")
+                self._turns.append(Step(step_id=1, source="user", message=message))
+                steps = await self.turn(message, environment)
+                self._turns += steps
+                answer = decision([s.message for s in steps if not (s.extra or {}).get("summary")])
+                status = await self._keeper(environment, f"python3 /keeper.py send {shlex.quote(answer)}")
                 over, message = status["over"], status["message"]
         except Exception:
             # An agent or provider that failed says nothing about the model: without a trajectory Arena records a failed trial,
@@ -92,29 +87,33 @@ class TakesTurns:
             raise RuntimeError(f"the keeper did not take the decision: {(said.stderr or said.stdout or '').strip()[-300:]}")
         return json.loads(said.stdout)
 
-    async def turn(self, environment: BaseEnvironment) -> list[Step]:
-        """The turn that just ended, its user message first."""
+    async def begin(self, environment: BaseEnvironment) -> None:
+        """Start the agent, once for the whole game."""
+
+    async def turn(self, message: str, environment: BaseEnvironment) -> list[Step]:
+        """What the agent did with `message`. A step that sums up its history has `summary` in its `extra`."""
         raise NotImplementedError
 
     def populate_context_post_run(self, context: AgentContext) -> None:
         super().populate_context_post_run(context)
-        path = Path(self.logs_dir) / "trajectory.json"
         if self._failed or not self._turns:
-            path.unlink(missing_ok=True)
             return
-        # The agent's own has the last turn alone.
-        last = Trajectory.model_validate_json(path.read_text(encoding="utf-8")) if path.exists() else None
         for number, step in enumerate(self._turns, 1):
             step.step_id = number
-        if last:
-            whole = last.model_copy(update={"steps": self._turns, "final_metrics": None})
-            path.write_text(format_trajectory_json(whole.to_json_dict()), encoding="utf-8")
+        agent = Agent(name=self.name(), version=self.version() or "unknown", model_name=self.model_name)
+        whole = Trajectory(schema_version="ATIF-v1.7", agent=agent, steps=self._turns)
+        (Path(self.logs_dir) / "trajectory.json").write_text(format_trajectory_json(whole.to_json_dict()), encoding="utf-8")
 
 
 class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
+    """Kept running as its own server: started again for every turn, it would take a third of the game's time."""
+
+    SERVER = "http://127.0.0.1:4096"
     # The same for every model, whatever it could hold: past this many tokens OpenCode sums its history up.
     HISTORY = 100_000
     REPLY = 16_000
+    # Nobody is there to allow a thing or to answer a question.
+    ALLOWED = [{"permission": "*", "pattern": "*", "action": "allow"}, {"permission": "question", "pattern": "*", "action": "deny"}]
 
     def __init__(self, *args: Any, model_name: str | None = None, extra_env: dict[str, str] | None = None, **kwargs: Any) -> None:
         name = (model_name or "").removeprefix("openrouter/")
@@ -125,9 +124,53 @@ class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
         }
         super().__init__(*args, model_name=model_name, extra_env={**(extra_env or {}), "OPENCODE_CONFIG_CONTENT": json.dumps(config)}, **kwargs)
 
-    async def turn(self, environment: BaseEnvironment) -> list[Step]:
-        # Its output file holds one turn: the next one writes over it.
-        said = await environment.exec(f"cat {(self.environment_logs_dir / self._OUTPUT_FILENAME).as_posix()}")
-        events = [json.loads(line) for line in (said.stdout or "").splitlines() if line.startswith("{")]
-        trajectory = self._convert_events_to_trajectory(events)
-        return list(trajectory.steps) if trajectory else [Step(step_id=1, source="user", message=self._instruction)]
+    async def begin(self, environment: BaseEnvironment) -> None:
+        logs = self.environment_logs_dir / "opencode"
+        env = {**self.model_connection.env, "OPENCODE_FAKE_VCS": "git", "XDG_DATA_HOME": f"{logs}/xdg-data", "XDG_STATE_HOME": f"{logs}/xdg-state"}
+        start = f"mkdir -p {logs} && (setsid opencode serve --port 4096 > {logs}/server.log 2>&1 < /dev/null &)"
+        ready = f"curl -s -o /dev/null --retry 100 --retry-delay 1 --retry-connrefused --retry-max-time 60 {self.SERVER}/session"
+        command = " && ".join(filter(None, [self._build_register_config_command(), start, ready]))
+        await self.exec_as_agent(environment, command=command, env=env)
+        asked = await self.exec_as_agent(environment, command=self._post("/session", {"title": "Doomsday", "permission": self.ALLOWED}))
+        self._session = json.loads(asked.stdout)["id"]
+        self._seen: str | None = None
+
+    def _post(self, path: str, body: dict[str, Any]) -> str:
+        return f"curl -sS --fail-with-body -H 'Content-Type: application/json' -d {shlex.quote(json.dumps(body))} {self.SERVER}{path}"
+
+    async def turn(self, message: str, environment: BaseEnvironment) -> list[Step]:
+        _, model = self._native_model_parts()
+        body: dict[str, Any] = {"model": {"providerID": "openrouter", "modelID": model}, "parts": [{"type": "text", "text": message}]}
+        if self.options.reasoning_effort is not None:
+            body["variant"] = self.options.reasoning_effort
+        path, limit = f"/session/{self._session}/message", 50
+        read = lambda: f"curl -sS --fail-with-body '{self.SERVER}{path}?limit={limit}'"  # noqa: E731
+        # It answers once the turn is over, but with its last message alone: the whole turn is read in the same command.
+        command = f"{{ {self._post(path, body)} > /tmp/turn.json || {{ cat /tmp/turn.json; false; }}; }} && {read()}"
+        while True:
+            messages = json.loads((await self.exec_as_agent(environment, command=command)).stdout)
+            ids = [m["info"]["id"] for m in messages]
+            if self._seen in ids or len(messages) < limit:
+                break
+            limit *= 4
+            command = read()
+        new = messages[ids.index(self._seen) + 1:] if self._seen in ids else messages
+        self._seen = ids[-1]
+        said = [m for m in new if m["info"]["role"] == "assistant"]
+        if error := said[-1]["info"].get("error") if said else {"name": "no answer"}:
+            raise RuntimeError(f"OpenCode: {error.get('name')}: {str((error.get('data') or {}).get('message') or '')[:300]}")
+        return [step for m in said for step in self._steps_of(m)]
+
+    def _steps_of(self, message: dict[str, Any]) -> list[Step]:
+        # Harbor reads the events of `opencode run`, which are these parts under other names.
+        names = {"step-start": "step_start", "step-finish": "step_finish", "text": "text", "reasoning": "reasoning", "tool": "tool_use"}
+        info, self._instruction = message["info"], ""
+        events = [
+            {"type": names[p["type"]], "timestamp": info["time"]["created"], "sessionID": self._session, "part": p}
+            for p in message["parts"] if p["type"] in names
+        ]
+        steps = list(trajectory.steps) if (trajectory := self._convert_events_to_trajectory(events)) else []
+        for step in steps:
+            if info.get("summary"):
+                step.extra = {**(step.extra or {}), "summary": True}
+        return steps

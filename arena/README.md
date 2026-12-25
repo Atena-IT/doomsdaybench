@@ -69,8 +69,9 @@ It alone has the key. Each call is a line of `calls.jsonl` in the trial's `agent
 
 The tasks are in `tasks-agent/`, written by `doomsdaybench tasks` from `src/doomsdaybench/agent_task/`. The agent is the
 `harbor.agent` of the `doomsday-agent` datasets: OpenCode, as `src/doomsdaybench/agents.py` points it at the recorder.
-Another Harbor agent that can resume its session and takes its provider's address from the environment needs one more
-class there.
+It runs as its own server for the whole game, and is part of the sandbox's image, so neither a turn nor a game waits for it
+to start. Another Harbor agent that takes its provider's address from the environment needs one more class there, and its
+own way to take a turn.
 `models.opencode.ai` is where OpenCode finds what a model can do.
 
 ## Run it
@@ -96,6 +97,7 @@ The saved evaluations, in `configs/evaluations.yaml`:
 | `models-trial` | Every model, one game each, to see what the full run would cost | Paid |
 | `models` | Every model, five games each | Paid |
 | `agent-trial` | One cheap model as a coding agent, one game | Paid |
+| `agent-models-trial` | Two weaker models as coding agents, one game each | Paid |
 
 Even the `idle` bot answers events, though it buys nothing.
 

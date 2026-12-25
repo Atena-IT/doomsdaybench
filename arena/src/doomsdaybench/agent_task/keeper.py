@@ -120,7 +120,7 @@ def keep(game: Path = GAME, outbox: Path = OUTBOX, ask=ask, wait: float = 0.05) 
 
 def decision(said: list[Any]) -> str:
     """What a turn decided: its last message with a JSON object in it, else its last. An agent may add a word after its
-    decision, when it has just summed up its history for one. The end of it is enough: a longer one fits no command."""
+    decision, as when its history was just summed up. The end of it is enough: a longer one fits no command."""
     texts = [t for t in said if isinstance(t, str) and t.strip()]
     return next((t for t in reversed(texts) if "{" in t and "}" in t), texts[-1] if texts else "")[-60_000:]
 
