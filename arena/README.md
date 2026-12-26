@@ -57,6 +57,8 @@ early: ending its turn only brings the next one. A decision that cannot be read 
 loop is in `src/doomsdaybench/agents.py`.
 
 A session that grows past 100,000 tokens is summed up by the agent, at the same size for every model; the files stay.
+The summary is never taken as a decision. An agent that had already decided ends its turn there; one still at work goes
+on. OpenCode would tell both to go on, so a small plugin (`agent_task/turn_over.js`) tells them apart.
 
 A decision is final. Only the keeper writes `/game`, and the agent's container mounts it read-only, so not even root in
 there can change it. The agent reaches the recorder and a list of models, nothing else: not the game server, so no practice games, and not the

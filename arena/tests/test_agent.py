@@ -160,7 +160,26 @@ def test_a_turns_decision_is_its_last_json():
     assert keeper.decision([]) == ""
 
 
+def test_a_decision_given_before_the_history_is_summed_up_stands():
+    turn = lambda *steps: keeper.decision(keeper.first_given(list(steps)))  # noqa: E731
+    look, summary = ("Let me look.", True, False), (f"So far: {WAIT}", False, True)
+    assert turn(look, (START, False, False), summary, look, (WAIT, False, False)) == START
+    # Still at work when it was summed up: it decides after.
+    assert turn(look, summary, (START, False, False)) == START
+    assert turn((WAIT, True, False), summary, (START, False, False)) == START
+    assert turn(("Nothing to do.", False, False), summary, (START, False, False)) == START
+    assert turn(look, summary, look) == "Let me look."
+
+
 def test_the_image_has_the_version_the_datasets_ask_for():
     asked = set(re.findall(r"agent_version: (\S+)", (ARENA / "configs" / "datasets.yaml").read_text(encoding="utf-8")))
     image = (ARENA / "src" / "doomsdaybench" / "agent_task" / "Dockerfile").read_text(encoding="utf-8")
     assert asked == set(re.findall(r"opencode-ai@(\S+)", image)) != set()
+
+
+def test_the_image_has_the_plugin_the_agent_loads():
+    source = ARENA / "src" / "doomsdaybench"
+    loaded = re.findall(r"file://(/\S+?\.js)", (source / "agents.py").read_text(encoding="utf-8"))
+    copied = re.findall(r"COPY (\S+\.js) (\S+)", (source / "agent_task" / "Dockerfile").read_text(encoding="utf-8"))
+    assert loaded and loaded == [target for _, target in copied]
+    assert all((source / "agent_task" / name).exists() for name, _ in copied)

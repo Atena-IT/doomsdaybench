@@ -19,7 +19,7 @@ from harbor.models.trajectories import Agent, Step, Trajectory
 from harbor.utils.trajectory_utils import format_trajectory_json
 from openarena.harbor_versions import CLASSES
 
-from doomsdaybench.agent_task.keeper import decision
+from doomsdaybench.agent_task.keeper import decision, first_given
 from doomsdaybench.agent_task.recorder import totals
 
 RECORDER = "http://recorder/api/v1"
@@ -86,7 +86,7 @@ class TakesTurns:
                 self._turns.append(Step(step_id=1, source="user", message=message))
                 steps = await self.turn(message, environment)
                 self._turns += steps
-                answer = decision([s.message for s in steps if not (s.extra or {}).get("summary")])
+                answer = decision(first_given([(s.message or "", bool(s.tool_calls), bool((s.extra or {}).get("summary"))) for s in steps]))
                 status = await self._keeper(environment, f"python3 /keeper.py send {shlex.quote(answer)}")
                 over, message = status["over"], status["message"]
         except Exception:
@@ -137,6 +137,7 @@ class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
         config = {
             # Without this it has another model name the session.
             "agent": {"title": {"disable": True}},
+            "plugin": ["file:///opt/turn_over.js"],
             "provider": {"openrouter": {"models": {name: {"limit": {"context": self.HISTORY + self.REPLY, "output": self.REPLY}}}}},
         }
         super().__init__(*args, model_name=model_name, extra_env={**(extra_env or {}), "OPENCODE_CONFIG_CONTENT": json.dumps(config)}, **kwargs)

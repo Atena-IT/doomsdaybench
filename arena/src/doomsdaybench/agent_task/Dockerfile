@@ -4,4 +4,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && rm -rf /var/lib/apt/lists/* && mkdir /game /notes
 # Here, so that no game waits for its download. The version is the one the datasets ask for.
 RUN npm install --global opencode-ai@1.19.6
+COPY turn_over.js /opt/turn_over.js
 WORKDIR /notes
