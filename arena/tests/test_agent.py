@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import pytest
+import yaml
 
 from doomsdaybench import replay
 from doomsdaybench.agent_task import keeper
@@ -169,6 +170,25 @@ def test_a_decision_given_before_the_history_is_summed_up_stands():
     assert turn((WAIT, True, False), summary, (START, False, False)) == START
     assert turn(("Nothing to do.", False, False), summary, (START, False, False)) == START
     assert turn(look, summary, look) == "Let me look."
+
+
+def test_the_agent_calls_a_model_with_the_settings_of_its_entry(tmp_path, monkeypatch):
+    pytest.importorskip("resource", reason="Arena's engine runs on Linux and macOS only")
+    monkeypatch.setenv("OPENARENA_HARBOR_AGENT_MODULES", "doomsdaybench")
+    from openarena.programs.harbor_program import agent_kwargs
+
+    from doomsdaybench.agents import OpenCode
+
+    models = yaml.safe_load((ARENA / "configs" / "models.yaml").read_text(encoding="utf-8"))["models"]
+    for entry in (m for m in models.values() if m.get("params")):
+        params, name = entry["params"], entry["model"]
+        agent = OpenCode(logs_dir=tmp_path, model_name=name, **agent_kwargs("doomsdaybench.agents:OpenCode", params))
+        config = json.loads(agent.extra_env["OPENCODE_CONFIG_CONTENT"])
+        told, effort = config["provider"]["openrouter"]["models"][name.removeprefix("openrouter/")], params["reasoning_effort"]
+        assert agent.options.reasoning_effort == effort
+        assert told["variants"] == {effort: {"reasoning": {"effort": effort}}} and told["reasoning"]
+        assert told["options"] == {"temperature": params["temperature"]} and told["temperature"]
+        assert told["limit"] == {"context": OpenCode.HISTORY + params["max_tokens"], "output": params["max_tokens"]}
 
 
 def test_the_image_has_the_version_the_datasets_ask_for():

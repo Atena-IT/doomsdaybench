@@ -122,23 +122,37 @@ class TakesTurns:
         save(Path(self.logs_dir) / "trajectory.json", format_trajectory_json(whole.to_json_dict()))
 
 
+class OpenCodeOptions(CLASSES["opencode"].options_model):
+    # Harbor's own takes the reasoning effort alone, and Arena hands an agent only what its options name.
+    temperature: float | None = None
+    max_tokens: int = 32_000
+
+
 class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
     """Kept running as its own server: started again for every turn, it would take a third of the game's time."""
 
+    options_model = OpenCodeOptions
     SERVER = "http://127.0.0.1:4096"
     # The same for every model, whatever it could hold: past this many tokens OpenCode sums its history up.
     HISTORY = 100_000
-    REPLY = 16_000
     # Nobody is there to allow a thing or to answer a question.
     ALLOWED = [{"permission": "*", "pattern": "*", "action": "allow"}, {"permission": "question", "pattern": "*", "action": "deny"}]
 
     def __init__(self, *args: Any, model_name: str | None = None, extra_env: dict[str, str] | None = None, **kwargs: Any) -> None:
         name = (model_name or "").removeprefix("openrouter/")
+        effort, temperature = kwargs.get("reasoning_effort"), kwargs.get("temperature")
+        reply = kwargs.get("max_tokens") or OpenCodeOptions.model_fields["max_tokens"].default
+        # Said in full: of a model it does not know, OpenCode leaves the effort and the temperature out, without a word.
+        model = {
+            "limit": {"context": self.HISTORY + reply, "output": reply},
+            **({"reasoning": True, "variants": {effort: {"reasoning": {"effort": effort}}}} if effort else {}),
+            **({"temperature": True, "options": {"temperature": temperature}} if temperature is not None else {}),
+        }
         config = {
             # Without this it has another model name the session.
             "agent": {"title": {"disable": True}},
             "plugin": ["file:///opt/turn_over.js"],
-            "provider": {"openrouter": {"models": {name: {"limit": {"context": self.HISTORY + self.REPLY, "output": self.REPLY}}}}},
+            "provider": {"openrouter": {"models": {name: model}}},
         }
         super().__init__(*args, model_name=model_name, extra_env={**(extra_env or {}), "OPENCODE_CONFIG_CONTENT": json.dumps(config)}, **kwargs)
 
