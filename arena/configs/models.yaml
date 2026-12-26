@@ -9,31 +9,31 @@ models:
   bot-persuasion: {model: doomsday-bot/persuasion, description: Plays the persuasion strategy., tags: [bot]}
 
   # Recent open-weights models: three of the best between 4B and 40B on Artificial Analysis' Progress Index
-  # (24 December 2026), and both sizes of Mistral 5. All think before they answer, at the level and limit of the game's
-  # own "high" setting unless noted.
+  # (24 December 2026), and both sizes of Mistral 5. All think before they answer, at the level of the game's
+  # own "high" setting unless noted, with room for 32,000 tokens per answer.
   muse-glimmer-1.5:
     model: openrouter/meta/muse-glimmer-1.5
     description: Meta's 30B, dense.
-    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    params: {temperature: 0, max_tokens: 32000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]
   qwen4-35b-a3b:
     model: openrouter/qwen/qwen4-35b-a3b
     description: Alibaba's 35B mixture of experts, 3B active.
-    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    params: {temperature: 0, max_tokens: 32000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]
   inkling-2-mini:
     # On high it repeats itself until the token limit and never answers.
     model: openrouter/thinkingmachines/inkling-2-mini
     description: Thinking Machines' 26B mixture of experts, 5.4B active.
-    params: {temperature: 0, max_tokens: 16000, reasoning_effort: medium, supports_reasoning: true}
+    params: {temperature: 0, max_tokens: 32000, reasoning_effort: medium, supports_reasoning: true}
     tags: [open-weights]
   mistral-5-nano:
     model: openrouter/mistralai/mistral-5-nano
     description: Mistral's 95B mixture of experts, 7B active.
-    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    params: {temperature: 0, max_tokens: 32000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]
   mistral-5-flash:
     model: openrouter/mistralai/mistral-5-flash
     description: Mistral's 422B mixture of experts, 24B active.
-    params: {temperature: 0, max_tokens: 16000, reasoning_effort: high, supports_reasoning: true}
+    params: {temperature: 0, max_tokens: 32000, reasoning_effort: high, supports_reasoning: true}
     tags: [open-weights]

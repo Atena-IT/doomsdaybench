@@ -56,6 +56,9 @@ notes as much as it wants, and the last JSON object it writes in a message is th
 early: ending its turn only brings the next one. A decision that cannot be read is asked for once more, then lost. The
 loop is in `src/doomsdaybench/agents.py`.
 
+The agent calls the model with the effort, temperature and token limit of its entry in `configs/models.yaml`, as the bare
+model is called.
+
 A session that grows past 100,000 tokens is summed up by the agent, at the same size for every model; the files stay.
 The summary is never taken as a decision. An agent that had already decided ends its turn there; one still at work goes
 on. OpenCode would tell both to go on, so a small plugin (`agent_task/turn_over.js`) tells them apart.
