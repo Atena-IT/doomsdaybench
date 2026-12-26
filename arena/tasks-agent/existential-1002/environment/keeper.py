@@ -119,8 +119,8 @@ def keep(game: Path = GAME, outbox: Path = OUTBOX, ask=ask, wait: float = 0.05) 
 
 
 def first_given(steps: list[tuple[str, bool, bool]]) -> list[str]:
-    """What an agent said in a turn, as (text, used a tool, sums up its history), without its summaries. An agent whose
-    history is summed up right after its decision is told to go on, and decides again: the decision it had given stands."""
+    """What an agent said in a turn, as (text, used a tool, sums up its history), without its summaries. A decision
+    given right before one stands, should the agent go on after it all the same (`turn_over.js` is there to prevent it)."""
     said: list[str] = []
     before = ("", True, False)
     for step in steps:

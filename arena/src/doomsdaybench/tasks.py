@@ -80,6 +80,7 @@ def agent_task_files(seed: int, difficulty: str) -> dict[str, str]:
         "environment/docker-compose.yaml": read("docker-compose.yaml").format(seed=seed, difficulty=difficulty),
         "environment/keeper.py": read("keeper.py"),
         "environment/recorder.py": read("recorder.py"),
+        "environment/turn_over.js": read("turn_over.js"),
         "tests/test.sh": read("test.sh"),
         "tests/verify.py": read("verify.py"),
     }

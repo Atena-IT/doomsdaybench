@@ -175,3 +175,11 @@ def test_the_image_has_the_version_the_datasets_ask_for():
     asked = set(re.findall(r"agent_version: (\S+)", (ARENA / "configs" / "datasets.yaml").read_text(encoding="utf-8")))
     image = (ARENA / "src" / "doomsdaybench" / "agent_task" / "Dockerfile").read_text(encoding="utf-8")
     assert asked == set(re.findall(r"opencode-ai@(\S+)", image)) != set()
+
+
+def test_the_image_has_the_plugin_the_agent_loads():
+    source = ARENA / "src" / "doomsdaybench"
+    loaded = re.findall(r"file://(/\S+?\.js)", (source / "agents.py").read_text(encoding="utf-8"))
+    copied = re.findall(r"COPY (\S+\.js) (\S+)", (source / "agent_task" / "Dockerfile").read_text(encoding="utf-8"))
+    assert loaded and loaded == [target for _, target in copied]
+    assert all((source / "agent_task" / name).exists() for name, _ in copied)

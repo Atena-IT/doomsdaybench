@@ -137,6 +137,7 @@ class OpenCode(Recorded, TakesTurns, CLASSES["opencode"]):
         config = {
             # Without this it has another model name the session.
             "agent": {"title": {"disable": True}},
+            "plugin": ["file:///opt/turn_over.js"],
             "provider": {"openrouter": {"models": {name: {"limit": {"context": self.HISTORY + self.REPLY, "output": self.REPLY}}}}},
         }
         super().__init__(*args, model_name=model_name, extra_env={**(extra_env or {}), "OPENCODE_CONFIG_CONTENT": json.dumps(config)}, **kwargs)
