@@ -174,3 +174,11 @@ flowchart LR
 ```
 
 All CLI flags and development workflows are documented in [IMPLEMENTATION.md](docs/IMPLEMENTATION.md) §2.
+
+---
+
+## 📄 Licence
+
+The game's own code, data and artwork are released under the [MIT License](LICENSE).
+Third-party assets (icons, fonts and others) keep their own licences, listed in
+[Asset Licences](docs/ASSET_LICENCES.md).
