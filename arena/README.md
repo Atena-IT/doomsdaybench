@@ -57,6 +57,7 @@ early: ending its turn only brings the next one. A decision that cannot be read 
 loop is in `src/doomsdaybench/agents.py`.
 
 A session that grows past 100,000 tokens is summed up by the agent, at the same size for every model; the files stay.
+The summary is never taken as a decision, and one given right before it stands, though the agent is then told to go on.
 
 A decision is final. Only the keeper writes `/game`, and the agent's container mounts it read-only, so not even root in
 there can change it. The agent reaches the recorder and a list of models, nothing else: not the game server, so no practice games, and not the

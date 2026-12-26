@@ -118,6 +118,21 @@ def keep(game: Path = GAME, outbox: Path = OUTBOX, ask=ask, wait: float = 0.05) 
     write(game / "result.json", json.dumps(ask(f"/games/{game_id}/result")))
 
 
+def first_given(steps: list[tuple[str, bool, bool]]) -> list[str]:
+    """What an agent said in a turn, as (text, used a tool, sums up its history), without its summaries. An agent whose
+    history is summed up right after its decision is told to go on, and decides again: the decision it had given stands."""
+    said: list[str] = []
+    before = ("", True, False)
+    for step in steps:
+        text, _, summary = step
+        if not summary:
+            said.append(text)
+        elif not before[1] and not before[2] and "{" in before[0] and "}" in before[0]:
+            break
+        before = step
+    return said
+
+
 def decision(said: list[Any]) -> str:
     """What a turn decided: its last message with a JSON object in it, else its last. An agent may add a word after its
     decision, as when its history was just summed up. The end of it is enough: a longer one fits no command."""
